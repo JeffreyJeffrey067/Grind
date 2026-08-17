@@ -85,6 +85,72 @@ describe('toggleToday — notas', () => {
   })
 })
 
+describe('editHabit — persistência da edição', () => {
+  beforeEach(async () => {
+    await db.habits.clear()
+    useStore.setState({ habits: [], entries: {}, adjustments: [], today: todayKey(), loading: false })
+  })
+
+  it('persiste todas as alterações do hábito editado (store + IndexedDB)', async () => {
+    const original = habit({ id: 'h-edit', tipo: 'quantidade', meta_atual: 10, unidade: 'reps', passo: 2 })
+    await db.habits.add(original)
+    useStore.setState({ habits: [original] })
+
+    await useStore.getState().editHabit('h-edit', {
+      nome: 'Corrida',
+      icone: '🏃',
+      tipo: 'duracao',
+      meta_atual: 30,
+      unidade: 'min',
+      passo: 5,
+      frequencia: [1, 3, 5],
+      categoria: 'BODY',
+      dias_sucesso_seguidos: 5,
+      falhas_semana: 3,
+      goal_id: null,
+    })
+
+    const inStore = useStore.getState().habits.find((h) => h.id === 'h-edit')
+    expect(inStore).toMatchObject({
+      nome: 'Corrida',
+      icone: '🏃',
+      tipo: 'duracao',
+      meta_atual: 30,
+      unidade: 'min',
+      passo: 5,
+      frequencia: [1, 3, 5],
+      categoria: 'BODY',
+      dias_sucesso_seguidos: 5,
+      falhas_semana: 3,
+    })
+    expect(inStore.goal_id).toBe(null)
+
+    const persisted = await db.habits.get('h-edit')
+    expect(persisted).toMatchObject({
+      nome: 'Corrida',
+      meta_atual: 30,
+      unidade: 'min',
+      passo: 5,
+      frequencia: [1, 3, 5],
+      categoria: 'BODY',
+    })
+  })
+
+  it('preserva os campos não alterados no patch (cor, ordem, ativo, data_criacao)', async () => {
+    const original = habit({ id: 'h-keep', cor: '#facc15', ordem: 3, ativo: true })
+    await db.habits.add(original)
+    useStore.setState({ habits: [original] })
+
+    await useStore.getState().editHabit('h-keep', { nome: 'Só nome' })
+
+    const persisted = await db.habits.get('h-keep')
+    expect(persisted.nome).toBe('Só nome')
+    expect(persisted.cor).toBe('#facc15')
+    expect(persisted.ordem).toBe(3)
+    expect(persisted.ativo).toBe(true)
+  })
+})
+
 describe('rollover da meia-noite', () => {
   afterEach(() => {
     vi.useRealTimers()

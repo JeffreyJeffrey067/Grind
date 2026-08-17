@@ -43,7 +43,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
               <p className="text-xs text-muted">{t('modal.subtitle')}</p>
             </div>
 
-            <div className="mt-5 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
+            <div className="mt-5 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
               <Field label={t('modal.name')}>
                 <input
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
