@@ -1,14 +1,9 @@
 import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
-import { addDays, fromKey } from '../logic/dates.js'
+import { addDays, fromKey, isScheduledDay } from '../logic/dates.js'
+import { dayProgress } from '../logic/stats.js'
 import { useT } from '../i18n/index.js'
-
-function dayPct(habit, entry) {
-  if (!entry) return 0
-  if (entry.completo) return 100
-  return Math.min(100, Math.round(((entry.valor ?? 0) / habit.meta_atual) * 100))
-}
 
 export default function CompletionChart({ habits, entries, today }) {
   const reduce = useReducedMotion()
@@ -21,9 +16,11 @@ export default function CompletionChart({ habits, entries, today }) {
     const out = []
     for (let i = days - 1; i >= 0; i--) {
       const d = addDays(today, -i)
-      const eligible = habits.filter((h) => !h.data_criacao || h.data_criacao.slice(0, 10) <= d)
+      const eligible = habits.filter(
+        (h) => (!h.data_criacao || h.data_criacao.slice(0, 10) <= d) && isScheduledDay(h, d),
+      )
       const pct = eligible.length
-        ? Math.round(eligible.reduce((s, h) => s + dayPct(h, entries[h.id]?.[d]), 0) / eligible.length)
+        ? Math.round(eligible.reduce((s, h) => s + dayProgress(h, entries[h.id]?.[d]), 0) / eligible.length)
         : null
       const day = fromKey(d)
       out.push({

@@ -59,6 +59,10 @@ select {
   text-shadow: 0 0 30px rgba(167, 139, 250, 0.6);
 }
 
+.text-glow-success {
+  text-shadow: 0 0 30px rgba(52, 211, 153, 0.6);
+}
+
 @layer components {
   .card {
     @apply rounded-2xl border border-line bg-panel p-4;

@@ -1,12 +1,43 @@
-import { addDays, daysBetween, startOfWeek } from './dates.js'
+import { addDays, startOfWeek, isScheduledDay, isOneTime } from './dates.js'
 import { isDayCompleted } from './streaks.js'
 
-function countInRange(habit, entries, start, end) {
-  let done = 0
-  const meta = habit.meta_atual
+export function dayProgress(habit, entry) {
+  if (!habit || !entry) return 0
+  if (entry.completo) return 100
+  const meta = Number(habit.meta_atual)
+  if (!meta || meta <= 0) return 0
+  const valor = entry.valor ?? 0
+  return Math.min(100, Math.floor((valor / meta) * 100))
+}
+
+export function dailyProgress(habits, entries, today) {
+  const scheduled = habits.filter((h) => h.ativo !== false && !isOneTime(h) && isScheduledDay(h, today))
+  if (!scheduled.length) return 0
+  let sum = 0
+  for (const h of scheduled) sum += dayProgress(h, entries[h.id]?.[today])
+  return Math.round(sum / scheduled.length)
+}
+
+export function scheduledCountInRange(habit, start, end) {
+  const created = habit.data_criacao ? habit.data_criacao.slice(0, 10) : null
+  let count = 0
   let d = start
-  while (daysBetween(start, d) <= daysBetween(start, end)) {
-    if (isDayCompleted(habit, entries[d], meta)) done += 1
+  while (d <= end) {
+    if (created && d < created) {
+      d = addDays(d, 1)
+      continue
+    }
+    if (isScheduledDay(habit, d)) count += 1
+    d = addDays(d, 1)
+  }
+  return count
+}
+
+export function countDoneInRange(habit, entries, start, end) {
+  let done = 0
+  let d = start
+  while (d <= end) {
+    if (isScheduledDay(habit, d) && isDayCompleted(habit, entries[d])) done += 1
     d = addDays(d, 1)
   }
   return done
@@ -14,35 +45,34 @@ function countInRange(habit, entries, start, end) {
 
 export function weekProgress(habit, entries, today) {
   const start = startOfWeek(today)
-  const required = habit.frequencia === 'diaria' ? 7 : habit.frequencia.length
-  const done = countInRange(habit, entries, start, today)
+  const done = countDoneInRange(habit, entries, start, today)
+  const required = scheduledCountInRange(habit, start, today)
   return {
     done,
     required,
-    pct: Math.min(100, Math.round((done / required) * 100)),
+    pct: required > 0 ? Math.min(100, Math.round((done / required) * 100)) : 0,
   }
 }
 
 export function monthProgress(habit, entries, today) {
   const start = today.slice(0, 8) + '01'
-  const elapsed = daysBetween(start, today) + 1
-  const required = habit.frequencia === 'diaria' ? elapsed : habit.frequencia.length
-  const done = countInRange(habit, entries, start, today)
+  const done = countDoneInRange(habit, entries, start, today)
+  const required = scheduledCountInRange(habit, start, today)
   return {
     done,
     required,
-    pct: Math.min(100, Math.round((done / required) * 100)),
+    pct: required > 0 ? Math.min(100, Math.round((done / required) * 100)) : 0,
   }
 }
 
 export function trendPct(habit, entries, today) {
-  const cur = countInRange(habit, entries, addDays(today, -6), today)
-  const prev = countInRange(habit, entries, addDays(today, -13), addDays(today, -7))
+  const cur = countDoneInRange(habit, entries, addDays(today, -6), today)
+  const prev = countDoneInRange(habit, entries, addDays(today, -13), addDays(today, -7))
   return { current: cur, previous: prev }
 }
 
 export function periodCompletion(habit, entries, start, end) {
-  const required = habit.frequencia === 'diaria' ? daysBetween(start, end) + 1 : habit.frequencia.length
-  const done = countInRange(habit, entries, start, end)
-  return Math.round((done / required) * 100)
+  const done = countDoneInRange(habit, entries, start, end)
+  const required = scheduledCountInRange(habit, start, end)
+  return required > 0 ? Math.round((done / required) * 100) : 0
 }

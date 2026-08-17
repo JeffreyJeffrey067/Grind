@@ -17,7 +17,7 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
         <span className="text-sm font-bold">{months[month] || ''} {year}</span>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-muted">
           <span>−</span>
-          {['#1c1c20', '#a78bfa44', '#a78bfa77', '#a78bfa'].map((c) => (
+          {['#1c1c20', '#34d399'].map((c) => (
             <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
           ))}
           <span>+</span>
@@ -50,12 +50,12 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
               }
               className="relative flex aspect-square items-center justify-center rounded-[5px] text-[9px] font-semibold"
               style={{
-                background: done ? '#a78bfa' : '#1c1c20',
+                background: done ? '#34d399' : '#1c1c20',
                 opacity,
                 boxShadow: isSelected
                   ? '0 0 0 2px #080808, 0 0 0 3px #facc15'
                   : done
-                    ? '0 0 8px -1px #a78bfa77'
+                    ? '0 0 8px -1px #34d39966'
                     : 'none',
               }}
               title={`${cell.date}${done ? ' · ✓' : ''}`}

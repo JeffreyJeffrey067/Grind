@@ -4,6 +4,8 @@ import {
   getAllHabits,
   getAllEntries,
   getAllAdjustments,
+  getAllGoals,
+  getAllMilestones,
   createHabit as dbCreate,
   updateHabit as dbUpdate,
   deleteHabit as dbDelete,
@@ -11,14 +13,45 @@ import {
   upsertEntry,
   deleteEntry,
   addAdjustment,
+  createGoal as dbCreateGoal,
+  updateGoal as dbUpdateGoal,
+  deleteGoal as dbDeleteGoal,
+  createMilestone as dbCreateMilestone,
+  updateMilestone as dbUpdateMilestone,
+  deleteMilestone as dbDeleteMilestone,
   exportData,
   importData,
 } from '../db/db.js'
-import { todayKey } from '../logic/dates.js'
+import { todayKey, isOneTime } from '../logic/dates.js'
 import { computeStreaks } from '../logic/streaks.js'
 import { evaluateAdjustment, alreadyAdjustedToday, deloadMetrics, STREAK_MILESTONES } from '../logic/progressive.js'
 
 let toastSeq = 0
+let dayWatcherStarted = false
+const locks = new Map()
+
+function withLock(key, fn) {
+  const prev = locks.get(key) || Promise.resolve()
+  const run = prev.then(fn)
+  locks.set(key, run.catch(() => {}))
+  return run
+}
+
+export function checkDayRollover(get, set) {
+  const t = todayKey()
+  if (t !== get().today) set({ today: t })
+}
+
+function ensureDayWatcher(get, set) {
+  if (dayWatcherStarted) return
+  dayWatcherStarted = true
+  setInterval(() => checkDayRollover(get, set), 30000)
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkDayRollover(get, set)
+    })
+  }
+}
 
 function indexEntries(list) {
   const map = {}
@@ -37,6 +70,8 @@ export const useStore = create((set, get) => ({
   habits: [],
   entries: {},
   adjustments: [],
+  goals: [],
+  milestones: [],
   today: todayKey(),
   loading: true,
   toasts: [],
@@ -44,18 +79,23 @@ export const useStore = create((set, get) => ({
   celebration: null,
 
   async init() {
-    const [habits, entries, adjustments] = await Promise.all([
+    const [habits, entries, adjustments, goals, milestones] = await Promise.all([
       getAllHabits(),
       getAllEntries(),
       getAllAdjustments(),
+      getAllGoals(),
+      getAllMilestones(),
     ])
     set({
       habits: sortHabits(habits),
       entries: indexEntries(entries),
       adjustments,
+      goals,
+      milestones,
       today: todayKey(),
       loading: false,
     })
+    ensureDayWatcher(get, set)
   },
 
   refresh() {
@@ -73,27 +113,42 @@ export const useStore = create((set, get) => ({
   },
 
   async toggleToday(habitId) {
+    const { habits, today } = get()
+    const habit = habits.find((h) => h.id === habitId)
+    if (!habit) return
+    const date = isOneTime(habit) ? habit.data_prazo || today : today
+    return withLock(`toggle:${habitId}:${date}`, () => get()._toggleToday(habitId, date))
+  },
+
+  async _toggleToday(habitId, date) {
     const { habits, entries, today, adjustments } = get()
     const habit = habits.find((h) => h.id === habitId)
     if (!habit) return
-    const entry = entries[habitId]?.[today]
+    const entry = entries[habitId]?.[date]
     const completed = entry ? entry.completo || (entry.valor ?? 0) >= habit.meta_atual : false
+    const toggleable = habit.tipo === 'binario' || isOneTime(habit)
 
     let nextEntry
+    let isCompletion = false
     if (completed) {
-      await deleteEntry(habitId, today)
-      nextEntry = null
-    } else {
-      if (habit.tipo === 'binario') {
-        nextEntry = await upsertEntry(habit, today, { completo: true })
+      if (entry?.nota) {
+        nextEntry = await upsertEntry(habit, date, toggleable ? { completo: false } : { valor: 0, completo: false })
       } else {
-        nextEntry = await upsertEntry(habit, today, { valor: habit.meta_atual, completo: true })
+        await deleteEntry(habitId, date)
+        nextEntry = null
+      }
+    } else {
+      isCompletion = true
+      if (toggleable) {
+        nextEntry = await upsertEntry(habit, date, { completo: true })
+      } else {
+        nextEntry = await upsertEntry(habit, date, { valor: habit.meta_atual, completo: true })
       }
     }
 
-    await get().applyEntry(habitId, nextEntry)
+    await get().applyEntry(habitId, nextEntry, date)
 
-    if (nextEntry) {
+    if (isCompletion) {
       await get().postCompleteChecks(habitId, entries, adjustments)
     } else {
       await get().maybeDownAdjust(habitId, adjustments)
@@ -101,12 +156,16 @@ export const useStore = create((set, get) => ({
   },
 
   async setValue(habitId, date, valor) {
+    return withLock(`value:${habitId}:${date}`, () => get()._setValue(habitId, date, valor))
+  },
+
+  async _setValue(habitId, date, valor) {
     const { habits, adjustments } = get()
     const habit = habits.find((h) => h.id === habitId)
-    if (!habit) return
+    if (!habit || isOneTime(habit)) return
     const completo = valor >= habit.meta_atual
     const nextEntry = await upsertEntry(habit, date, { valor, completo })
-    await get().applyEntry(habitId, nextEntry)
+    await get().applyEntry(habitId, nextEntry, date)
     if (completo) {
       await get().postCompleteChecks(habitId, {}, adjustments)
     } else {
@@ -114,13 +173,13 @@ export const useStore = create((set, get) => ({
     }
   },
 
-  async applyEntry(habitId, entry) {
+  async applyEntry(habitId, entry, date) {
     set((s) => {
       const habitMap = { ...(s.entries[habitId] || {}) }
       if (entry) {
         habitMap[entry.data] = entry
       } else {
-        delete habitMap[s.today]
+        delete habitMap[date]
       }
       return { entries: { ...s.entries, [habitId]: habitMap } }
     })
@@ -129,7 +188,7 @@ export const useStore = create((set, get) => ({
   async maybeDownAdjust(habitId, adjustmentsBefore) {
     const { habits, entries, today, adjustments } = get()
     const habit = habits.find((h) => h.id === habitId)
-    if (!habit || habit.tipo === 'binario') return
+    if (!habit || habit.tipo === 'binario' || isOneTime(habit)) return
     if (habit.descida_recusada === today) return
     if (alreadyAdjustedToday(adjustments, habitId, today)) return
     const adjustment = evaluateAdjustment(habit, entries[habitId] || {}, today)
@@ -163,7 +222,7 @@ export const useStore = create((set, get) => ({
       })
     }
 
-    if (habit.tipo === 'binario') return
+    if (habit.tipo === 'binario' || isOneTime(habit)) return
     if (alreadyAdjustedToday(adjustments, habitId, today)) return
     if (habit.descida_recusada === today) return
     const adjustment = evaluateAdjustment(habit, map, today)
@@ -275,7 +334,7 @@ export const useStore = create((set, get) => ({
     const habit = habits.find((h) => h.id === habitId)
     if (!habit) return
     const nextEntry = await upsertEntry(habit, date, { nota })
-    await get().applyEntry(habitId, nextEntry)
+    await get().applyEntry(habitId, nextEntry, date)
   },
 
   async exportBackup() {
@@ -288,10 +347,59 @@ export const useStore = create((set, get) => ({
       habits: sortHabits(imported.habits),
       entries: indexEntries(imported.entries),
       adjustments: imported.adjustments,
+      goals: imported.goals || [],
+      milestones: imported.milestones || [],
       today: todayKey(),
       pendingDeload: null,
       celebration: null,
     })
+  },
+
+  async addGoal(data) {
+    const goal = await dbCreateGoal(data)
+    set((s) => ({ goals: [...s.goals, goal] }))
+    return goal
+  },
+
+  async editGoal(id, patch) {
+    await dbUpdateGoal(id, patch)
+    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) }))
+  },
+
+  async removeGoal(id) {
+    await dbDeleteGoal(id)
+    set((s) => ({
+      goals: s.goals.filter((g) => g.id !== id),
+      milestones: s.milestones.filter((m) => m.goal_id !== id),
+      habits: s.habits.map((h) => (h.goal_id === id ? { ...h, goal_id: null } : h)),
+    }))
+  },
+
+  async toggleGoalActive(id) {
+    const goal = get().goals.find((g) => g.id === id)
+    if (!goal) return
+    await dbUpdateGoal(id, { ativo: !goal.ativo })
+    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ativo: !g.ativo } : g)) }))
+  },
+
+  async addMilestone(goalId, nome) {
+    const m = await dbCreateMilestone(goalId, nome)
+    set((s) => ({ milestones: [...s.milestones, m] }))
+    return m
+  },
+
+  async toggleMilestone(id) {
+    const { milestones } = get()
+    const m = milestones.find((x) => x.id === id)
+    if (!m) return
+    const next = { ...m, completo: !m.completo, data_conclusao: m.completo ? null : new Date().toISOString() }
+    await dbUpdateMilestone(id, { completo: next.completo, data_conclusao: next.data_conclusao })
+    set((s) => ({ milestones: s.milestones.map((x) => (x.id === id ? next : x)) }))
+  },
+
+  async removeMilestone(id) {
+    await dbDeleteMilestone(id)
+    set((s) => ({ milestones: s.milestones.filter((m) => m.id !== id) }))
   },
 
   async editHabit(id, patch) {

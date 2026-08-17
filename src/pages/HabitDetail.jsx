@@ -6,7 +6,8 @@ import ProgressRing from '../components/ProgressRing.jsx'
 import MonthlyGrid from '../components/MonthlyGrid.jsx'
 import CountUp from '../components/CountUp.jsx'
 import { fmtShort } from '../logic/dates.js'
-import { computeStreaks } from '../logic/streaks.js'
+import { computeStreaks, isStreakAtRisk } from '../logic/streaks.js'
+import { getOverloadNudge } from '../logic/progressive.js'
 import { weekProgress } from '../logic/stats.js'
 
 export default function HabitDetail({ habitId, onClose, onEdit }) {
@@ -20,11 +21,14 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const setValue = useStore((s) => s.setValue)
   const toggleToday = useStore((s) => s.toggleToday)
   const setNote = useStore((s) => s.setNote)
+  const goal = useStore((s) => s.goals.find((g) => g.id === habit?.goal_id))
 
   const map = entries[habitId] || {}
   const entry = map[today]
   const streaks = useMemo(() => (habit ? computeStreaks(habit, map, today) : { current: 0, best: 0 }), [habit, map, today])
   const week = useMemo(() => (habit ? weekProgress(habit, map, today) : { done: 0, required: 7, pct: 0 }), [habit, map, today])
+  const atRisk = useMemo(() => (habit ? isStreakAtRisk(habit, map, today) : false), [habit, map, today])
+  const nudge = useMemo(() => (habit ? getOverloadNudge(habit, map, today) : null), [habit, map, today])
   const habitAdjustments = useMemo(
     () => adjustments.filter((a) => a.habit_id === habitId).sort((a, b) => (a.data < b.data ? 1 : -1)),
     [adjustments, habitId],
@@ -68,7 +72,13 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
     setNoteSaved(true)
   }
 
-  const metaText = habit.tipo === 'binario' ? `${t('detail.goal')} ${t('detail.done')}` : `${t('detail.goal')} ${habit.meta_atual}${habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''}`
+  const metaText = habit.tipo === 'onetime'
+    ? `${t('detail.onetime')} · ${fmtShort(habit.data_prazo, months)}`
+    : habit.tipo === 'binario'
+      ? `${t('detail.goal')} ${t('detail.done')}`
+      : `${t('detail.goal')} ${habit.meta_atual}${habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''}`
+
+  const isOnetime = habit.tipo === 'onetime'
 
   return (
     <motion.div
@@ -98,11 +108,22 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           <h1 className="text-2xl font-black tracking-tight">{habit.nome}</h1>
           <p className="text-sm text-muted">
             {metaText}
-            {habit.frequencia !== 'diaria' && ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`}
+            {habit.frequencia && habit.frequencia !== 'diaria' && ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`}
           </p>
         </div>
       </div>
 
+      {goal && (
+        <button className="card mt-4 flex w-full items-center gap-3 text-left transition active:scale-[0.98]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base" style={{ background: `${goal.cor}22`, boxShadow: `inset 0 0 0 1px ${goal.cor}44` }}>
+            {goal.icone}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{goal.nome}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wide text-muted">{t('detail.goalLabel')}</span>
+        </button>
+      )}
+
+      {!isOnetime && (
       <div className="card mt-5 flex items-center justify-around">
         <div className="flex flex-col items-center gap-1">
           <ProgressRing pct={week.pct} color="#a78bfa" size={84} stroke={7}>
@@ -124,12 +145,43 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           <span className="text-xs text-muted">{t('detail.best')}</span>
         </div>
       </div>
+      )}
 
-      {habit.tipo !== 'binario' && (
+      {(atRisk || nudge) && (
+        <div className="card mt-4 space-y-1.5">
+          {atRisk && <p className="text-xs font-bold text-gold">🔥 {t('detail.streakAtRisk')}</p>}
+          {nudge && <p className="text-xs font-semibold text-brand-300">↑ {t('detail.overloadNudge', nudge.remaining)}</p>}
+        </div>
+      )}
+
+      {isOnetime && (
         <div className="card mt-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold">{t('detail.today')}</span>
-            <span className={`text-sm font-extrabold tabular-nums ${isDone ? 'text-brand-300' : 'text-muted'}`}>
+            <span className={`text-sm font-extrabold tabular-nums ${isDone ? 'text-emerald-400' : 'text-muted'}`}>
+              {isDone ? t('habitRow.doneToday') : t('detail.pending')}
+            </span>
+          </div>
+          <button
+            className="btn mt-4 w-full"
+            style={{
+              background: isDone ? '#34d399' : 'transparent',
+              color: isDone ? '#0a0a0a' : '#6ee7b7',
+              border: '1.5px solid rgba(52,211,153,0.7)',
+              boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
+            }}
+            onClick={() => toggleToday(habit.id)}
+          >
+            {isDone ? t('detail.doneToday') : t('detail.markDone')}
+          </button>
+        </div>
+      )}
+
+      {habit.tipo !== 'binario' && !isOnetime && (
+        <div className="card mt-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold">{t('detail.today')}</span>
+            <span className={`text-sm font-extrabold tabular-nums ${isDone ? 'text-emerald-400' : 'text-muted'}`}>
               {currentValue} / {habit.meta_atual} {habit.unidade || (habit.tipo === 'duracao' ? 'min' : '')}
             </span>
           </div>
@@ -142,17 +194,17 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               value={currentValue}
               onChange={(e) => commit(Number(e.target.value))}
               className="flex-1"
-              style={{ accentColor: '#a78bfa' }}
+              style={{ accentColor: isDone ? '#34d399' : '#a78bfa' }}
             />
             <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(1)}>+</button>
           </div>
           <button
             className="btn mt-4 w-full"
             style={{
-              background: isDone ? '#a78bfa' : 'transparent',
-              color: isDone ? '#0a0a0a' : '#c4b5fd',
-              border: '1.5px solid rgba(167,139,250,0.7)',
-              boxShadow: isDone ? '0 0 20px -4px #a78bfa' : 'none',
+              background: isDone ? '#34d399' : 'transparent',
+              color: isDone ? '#0a0a0a' : '#6ee7b7',
+              border: '1.5px solid rgba(52,211,153,0.7)',
+              boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
             }}
             onClick={() => toggleToday(habit.id)}
           >

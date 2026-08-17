@@ -4,6 +4,7 @@ import { useT } from '../i18n/index.js'
 import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
+import { isSupported, getPermission, requestPermission, runCheck } from '../services/notifications.js'
 
 export default function Settings() {
   const reduce = useReducedMotion()
@@ -12,10 +13,45 @@ export default function Settings() {
   const setLang = useLang((s) => s.setLang)
   const reminderTime = useSettings((s) => s.reminderTime)
   const setReminderTime = useSettings((s) => s.setReminderTime)
+  const notificationsEnabled = useSettings((s) => s.notificationsEnabled)
+  const setNotificationsEnabled = useSettings((s) => s.setNotificationsEnabled)
+  const dailyReminder = useSettings((s) => s.dailyReminder)
+  const setDailyReminder = useSettings((s) => s.setDailyReminder)
+  const streakWarnings = useSettings((s) => s.streakWarnings)
+  const setStreakWarnings = useSettings((s) => s.setStreakWarnings)
+  const overloadReminders = useSettings((s) => s.overloadReminders)
+  const setOverloadReminders = useSettings((s) => s.setOverloadReminders)
 
   const [status, setStatus] = useState(null)
   const [pendingImport, setPendingImport] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [notifMsg, setNotifMsg] = useState(null)
+
+  async function onMaster(next) {
+    setNotifMsg(null)
+    if (!next) {
+      setNotificationsEnabled(false)
+      return
+    }
+    if (!isSupported()) {
+      setNotifMsg(t('settings.notifUnsupported'))
+      return
+    }
+    let perm = getPermission()
+    if (perm === 'default') {
+      try {
+        perm = await requestPermission()
+      } catch {
+        perm = 'denied'
+      }
+    }
+    if (perm === 'granted') {
+      setNotificationsEnabled(true)
+      runCheck()
+    } else {
+      setNotifMsg(t('settings.notifPermissionDenied'))
+    }
+  }
 
   async function onExport() {
     try {
@@ -100,15 +136,39 @@ export default function Settings() {
       </div>
 
       <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.reminder')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('settings.reminderDesc')}</p>
-        <input
-          type="time"
-          value={reminderTime}
-          onChange={(e) => setReminderTime(e.target.value)}
-          className="mt-3 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-          style={{ colorScheme: 'dark' }}
-        />
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.notifTitle')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('settings.notifHint')}</p>
+
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-sm font-semibold">{t('settings.master')}</span>
+          <Toggle on={notificationsEnabled} onChange={onMaster} />
+        </div>
+
+        {notificationsEnabled && (
+          <motion.div
+            initial={reduce ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3 space-y-2">
+              <ToggleRow label={t('settings.dailyReminder')} on={dailyReminder} onChange={setDailyReminder} />
+              {dailyReminder && (
+                <input
+                  type="time"
+                  value={reminderTime}
+                  onChange={(e) => setReminderTime(e.target.value)}
+                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
+                  style={{ colorScheme: 'dark' }}
+                />
+              )}
+              <ToggleRow label={t('settings.streakWarnings')} on={streakWarnings} onChange={setStreakWarnings} />
+              <ToggleRow label={t('settings.overloadReminders')} on={overloadReminders} onChange={setOverloadReminders} />
+            </div>
+          </motion.div>
+        )}
+
+        {notifMsg && <p className="mt-3 text-xs font-semibold text-gold">{notifMsg}</p>}
       </div>
 
       <div className="card mt-4">
@@ -171,6 +231,34 @@ export default function Settings() {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+function Toggle({ on, onChange }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className={`tap relative flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? '' : 'bg-zinc-700'}`}
+      style={on ? { background: '#34d399', boxShadow: '0 0 14px -2px rgba(52,211,153,0.9)' } : {}}
+    >
+      <motion.span
+        layout
+        className="h-5 w-5 rounded-full bg-white shadow"
+        animate={{ x: on ? 18 : 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+      />
+    </button>
+  )
+}
+
+function ToggleRow({ label, on, onChange }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-panel2 px-3 py-2">
+      <span className="text-xs font-semibold">{label}</span>
+      <Toggle on={on} onChange={onChange} />
     </div>
   )
 }

@@ -1,8 +1,9 @@
-import { addDays, daysBetween } from './dates.js'
-import { consecutiveSuccessDays, last7DaysFailureCount, isDayCompleted } from './streaks.js'
+import { addDays, isOneTime } from './dates.js'
+import { consecutiveSuccessDays, last7DaysFailureCount } from './streaks.js'
+import { countDoneInRange, scheduledCountInRange } from './stats.js'
 
 export function evaluateAdjustment(habit, entries, today, adjustedToday = false) {
-  if (habit.tipo === 'binario') return null
+  if (habit.tipo === 'binario' || isOneTime(habit)) return null
   if (adjustedToday) return null
 
   const success = consecutiveSuccessDays(habit, entries, today)
@@ -25,36 +26,31 @@ export function alreadyAdjustedToday(adjustments, habitId, today) {
   return adjustments.some((a) => a.habit_id === habitId && a.data === today)
 }
 
-export function nextAdjustmentGuess(habit, entries, today) {
-  const success = consecutiveSuccessDays(habit, entries, today)
-  const fails = last7DaysFailureCount(habit, entries, today)
-  if (success >= habit.dias_sucesso_seguidos) return 'up'
-  if (fails >= habit.falhas_semana) return 'down'
-  return null
+export const OVERLOAD_NUDGE_WINDOW = 2
+
+export function getOverloadNudge(habit, entries, today) {
+  if (!habit) return null
+  if (habit.tipo === 'binario' || isOneTime(habit)) return null
+  if (habit.ativo === false) return null
+  const target = Number(habit.dias_sucesso_seguidos) || 0
+  if (target <= 0) return null
+  const current = consecutiveSuccessDays(habit, entries, today)
+  const remaining = target - current
+  if (remaining <= 0 || remaining > OVERLOAD_NUDGE_WINDOW) return null
+  return { current, target, remaining }
 }
 
-export function progressToNext(habit, entries, today) {
-  const success = consecutiveSuccessDays(habit, entries, today)
-  const fails = last7DaysFailureCount(habit, entries, today)
-  if (success >= habit.dias_sucesso_seguidos) return { kind: 'up', done: habit.dias_sucesso_seguidos, target: habit.dias_sucesso_seguidos }
-  if (fails >= habit.falhas_semana) return { kind: 'down', done: habit.falhas_semana, target: habit.falhas_semana }
-  const downProgress = (habit.falhas_semana - fails) / habit.falhas_semana
-  const upProgress = success / habit.dias_sucesso_seguidos
-  if (upProgress >= downProgress) {
-    return { kind: 'up', done: success, target: habit.dias_sucesso_seguidos }
-  }
-  return { kind: 'down', done: fails, target: habit.falhas_semana }
+function pctOfScheduled(habit, entries, today, offset) {
+  const start = addDays(today, -(7 + offset))
+  const end = addDays(today, -(1 + offset))
+  const done = countDoneInRange(habit, entries, start, end)
+  const total = scheduledCountInRange(habit, start, end)
+  return total > 0 ? (done / total) * 100 : 0
 }
 
 export function deloadMetrics(habit, entries, today) {
-  let cur = 0
-  let prev = 0
-  for (let i = 0; i < 7; i++) {
-    if (isDayCompleted(habit, entries[addDays(today, -i)], habit.meta_atual)) cur += 1
-    if (isDayCompleted(habit, entries[addDays(today, -(7 + i))], habit.meta_atual)) prev += 1
-  }
-  const avg7 = Math.round((cur / 7) * 100)
-  const prevPct = (prev / 7) * 100
+  const avg7 = Math.round(pctOfScheduled(habit, entries, today, 0))
+  const prevPct = pctOfScheduled(habit, entries, today, 7)
   const delta = prevPct === 0 ? 0 : Math.round(((avg7 - prevPct) / prevPct) * 100)
   return { avg7, delta }
 }

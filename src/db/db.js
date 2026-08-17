@@ -33,10 +33,19 @@ db.version(3)
     })
   })
 
+db.version(4).stores({
+  habits: 'id, nome, ativo, data_criacao, ordem, goal_id',
+  entries: 'id, habit_id, data, completo, [habit_id+data]',
+  adjustments: 'id, habit_id, data',
+  goals: 'id, ativo, ordem',
+  milestones: 'id, goal_id, ordem',
+})
+
 export const HABIT_TYPES = [
   { value: 'binario', label: 'Binário', desc: 'Feito / não feito' },
   { value: 'quantidade', label: 'Quantidade', desc: 'Conta algo (reps, páginas…)' },
   { value: 'duracao', label: 'Duração', desc: 'Tempo (minutos)' },
+  { value: 'onetime', label: 'One-time', desc: 'Uma única vez, numa data' },
 ]
 
 export const PALETTE = [
@@ -62,9 +71,10 @@ export function newHabitId() {
   return crypto.randomUUID()
 }
 
-export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade, frequencia, passo, dias_sucesso_seguidos, falhas_semana, categoria }) {
+export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade, frequencia, passo, dias_sucesso_seguidos, falhas_semana, categoria, goal_id, data_prazo }) {
   const last = await db.habits.orderBy('ordem').last().catch(() => undefined)
   const ordem = last && typeof last.ordem === 'number' ? last.ordem + 1 : 0
+  const isOneTime = tipo === 'onetime'
   const habit = {
     id: newHabitId(),
     nome,
@@ -74,13 +84,15 @@ export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade,
     ordem,
     tipo,
     unidade: unidade || '',
-    meta_atual: tipo === 'binario' ? 1 : Math.max(1, Number(meta_atual) || 1),
+    meta_atual: tipo === 'binario' || isOneTime ? 1 : Math.max(1, Number(meta_atual) || 1),
     passo: passo != null && passo !== '' ? Number(passo) : tipo === 'duracao' ? 5 : 1,
-    frequencia: frequencia || 'diaria',
+    frequencia: isOneTime ? null : frequencia || 'diaria',
     dias_sucesso_seguidos: Number(dias_sucesso_seguidos) || 7,
     falhas_semana: Number(falhas_semana) || 2,
     data_criacao: new Date().toISOString(),
     ativo: true,
+    goal_id: goal_id || null,
+    data_prazo: isOneTime ? data_prazo || null : null,
   }
   const id = await db.habits.add(habit)
   return { ...habit, id }
@@ -163,19 +175,86 @@ export async function addAdjustment({ habit_id, data, meta_anterior, meta_nova, 
   return adj
 }
 
+export async function getAllGoals() {
+  return db.goals.orderBy('ordem').toArray()
+}
+
+export async function createGoal({ nome, descricao, icone, cor, data_prazo, ativo = true, meta_volume }) {
+  const last = await db.goals.orderBy('ordem').last().catch(() => undefined)
+  const ordem = last && typeof last.ordem === 'number' ? last.ordem + 1 : 0
+  const goal = {
+    id: newHabitId(),
+    nome,
+    descricao: descricao || '',
+    icone: icone || '🎯',
+    cor: cor || '#a78bfa',
+    data_criacao: new Date().toISOString(),
+    data_prazo: data_prazo || '',
+    meta_volume: meta_volume != null && Number(meta_volume) > 0 ? Number(meta_volume) : null,
+    ativo,
+    ordem,
+  }
+  await db.goals.add(goal)
+  return goal
+}
+
+export async function updateGoal(id, patch) {
+  await db.goals.update(id, patch)
+}
+
+export async function deleteGoal(id) {
+  await db.transaction('rw', db.goals, db.milestones, db.habits, async () => {
+    await db.goals.delete(id)
+    await db.milestones.where('goal_id').equals(id).delete()
+    await db.habits.where('goal_id').equals(id).modify((h) => {
+      h.goal_id = null
+    })
+  })
+}
+
+export async function getAllMilestones() {
+  return db.milestones.toArray()
+}
+
+export async function createMilestone(goalId, nome) {
+  const siblings = await db.milestones.where('goal_id').equals(goalId).toArray()
+  const m = {
+    id: newHabitId(),
+    goal_id: goalId,
+    nome,
+    ordem: siblings.length,
+    completo: false,
+    data_conclusao: null,
+  }
+  await db.milestones.add(m)
+  return m
+}
+
+export async function updateMilestone(id, patch) {
+  await db.milestones.update(id, patch)
+}
+
+export async function deleteMilestone(id) {
+  await db.milestones.delete(id)
+}
+
 export async function exportData() {
-  const [habits, entries, adjustments] = await Promise.all([
+  const [habits, entries, adjustments, goals, milestones] = await Promise.all([
     db.habits.toArray(),
     db.entries.toArray(),
     db.adjustments.toArray(),
+    db.goals.toArray(),
+    db.milestones.toArray(),
   ])
   return {
     app: 'grind',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     habits,
     entries,
     adjustments,
+    goals,
+    milestones,
   }
 }
 
@@ -189,13 +268,19 @@ export async function importData(payload) {
     nota: e.nota !== undefined ? e.nota : null,
   }))
   const adjustments = payload.adjustments.map((a) => ({ ...a }))
-  await db.transaction('rw', db.habits, db.entries, db.adjustments, async () => {
+  const goals = Array.isArray(payload.goals) ? payload.goals.map((g) => ({ ...g })) : []
+  const milestones = Array.isArray(payload.milestones) ? payload.milestones.map((m) => ({ ...m })) : []
+  await db.transaction('rw', db.habits, db.entries, db.adjustments, db.goals, db.milestones, async () => {
     await db.habits.clear()
     await db.entries.clear()
     await db.adjustments.clear()
+    await db.goals.clear()
+    await db.milestones.clear()
     await db.habits.bulkAdd(habits)
     await db.entries.bulkAdd(entries)
     await db.adjustments.bulkAdd(adjustments)
+    if (goals.length) await db.goals.bulkAdd(goals)
+    if (milestones.length) await db.milestones.bulkAdd(milestones)
   })
-  return { habits, entries, adjustments }
+  return { habits, entries, adjustments, goals, milestones }
 }

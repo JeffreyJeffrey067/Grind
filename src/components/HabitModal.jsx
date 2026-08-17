@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { HABIT_TYPES, PALETTE, ICONS, CATEGORIAS } from '../db/db.js'
 import { useT } from '../i18n/index.js'
+import { todayKey } from '../logic/dates.js'
 
-export default function HabitModal({ open, onClose, onSubmit, initial }) {
+export default function HabitModal({ open, onClose, onSubmit, initial, goals = [] }) {
   const reduce = useReducedMotion()
   const { t, tList } = useT()
   const [form, setForm] = useState(() => blank(initial))
@@ -14,7 +15,9 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
     if (open) setForm(blank(initial))
   }, [open, initial])
 
-  const showMeta = form.tipo !== 'binario'
+  const showMeta = form.tipo !== 'binario' && form.tipo !== 'onetime'
+  const showFreq = form.tipo !== 'onetime'
+  const showProg = form.tipo !== 'onetime'
 
   return (
     <AnimatePresence>
@@ -52,7 +55,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
               </Field>
 
               <Field label={t('modal.type')}>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {HABIT_TYPES.map((tipo) => (
                     <button
                       key={tipo.value}
@@ -69,6 +72,18 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   ))}
                 </div>
               </Field>
+
+              {form.tipo === 'onetime' && (
+                <Field label={t('modal.dueDate')}>
+                  <input
+                    type="date"
+                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                    style={{ colorScheme: 'dark' }}
+                    value={form.data_prazo}
+                    onChange={(e) => set('data_prazo', e.target.value)}
+                  />
+                </Field>
+              )}
 
               {showMeta && (
                 <div className="grid grid-cols-2 gap-3">
@@ -93,8 +108,9 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </div>
               )}
 
-              <Field label={t('modal.freq')}>
-                <div className="flex flex-wrap gap-2">
+              {showFreq && (
+                <Field label={t('modal.freq')}>
+                  <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => set('frequencia', 'diaria')}
@@ -124,8 +140,9 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       {w}
                     </button>
                   ))}
-                </div>
-              </Field>
+                  </div>
+                </Field>
+              )}
 
               <Field label={t('modal.cat')}>
                 <div className="flex flex-wrap gap-2">
@@ -151,6 +168,24 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   onChange={(e) => set('categoria', e.target.value)}
                   maxLength={16}
                 />
+              </Field>
+
+              <Field label={t('modal.goal')}>
+                <select
+                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                  style={{ colorScheme: 'dark' }}
+                  value={form.goal_id || ''}
+                  onChange={(e) => set('goal_id', e.target.value || null)}
+                >
+                  <option value="">{t('modal.noGoal')}</option>
+                  {goals
+                    .filter((g) => g.ativo)
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.icone} {g.nome}
+                      </option>
+                    ))}
+                </select>
               </Field>
 
               <Field label={t('modal.icon')}>
@@ -182,26 +217,28 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </Field>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={t('modal.upDays')}>
-                  <input
-                    type="number"
-                    min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                    value={form.dias_sucesso_seguidos}
-                    onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
-                  />
-                </Field>
-                <Field label={t('modal.downFails')}>
-                  <input
-                    type="number"
-                    min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                    value={form.falhas_semana}
-                    onChange={(e) => set('falhas_semana', e.target.value)}
-                  />
-                </Field>
-              </div>
+              {showProg && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={t('modal.upDays')}>
+                    <input
+                      type="number"
+                      min={1}
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                      value={form.dias_sucesso_seguidos}
+                      onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
+                    />
+                  </Field>
+                  <Field label={t('modal.downFails')}>
+                    <input
+                      type="number"
+                      min={1}
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                      value={form.falhas_semana}
+                      onChange={(e) => set('falhas_semana', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              )}
             </div>
 
             <div className="shrink-0 border-t border-line bg-panel px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.9)]">
@@ -238,6 +275,8 @@ function blank(initial) {
       categoria: initial.categoria || 'Geral',
       dias_sucesso_seguidos: String(initial.dias_sucesso_seguidos),
       falhas_semana: String(initial.falhas_semana),
+      goal_id: initial.goal_id || null,
+      data_prazo: initial.data_prazo || todayKey(),
     }
   }
   return {
@@ -252,6 +291,8 @@ function blank(initial) {
     categoria: 'Geral',
     dias_sucesso_seguidos: '7',
     falhas_semana: '2',
+    goal_id: null,
+    data_prazo: todayKey(),
   }
 }
 
