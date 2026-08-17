@@ -32,13 +32,15 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             animate={{ y: 0 }}
             exit={reduce ? { y: 0 } : { y: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-panel p-5 pb-[max(2rem,env(safe-area-inset-bottom))] no-scrollbar"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl border-t border-line bg-panel no-scrollbar"
           >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
-            <h2 className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
-            <p className="text-xs text-muted">{t('modal.subtitle')}</p>
+            <div className="shrink-0 px-5 pt-5">
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
+              <h2 className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
+              <p className="text-xs text-muted">{t('modal.subtitle')}</p>
+            </div>
 
-            <div className="mt-5 space-y-5">
+            <div className="mt-5 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
               <Field label={t('modal.name')}>
                 <input
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
@@ -200,7 +202,9 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   />
                 </Field>
               </div>
+            </div>
 
+            <div className="shrink-0 border-t border-line bg-panel px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.9)]">
               <button
                 type="button"
                 disabled={!form.nome.trim()}
