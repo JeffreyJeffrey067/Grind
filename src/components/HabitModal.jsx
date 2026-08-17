@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { HABIT_TYPES, PALETTE, ICONS } from '../db/db.js'
-import { WEEKDAY_KEYS } from '../logic/dates.js'
+import { HABIT_TYPES, PALETTE, ICONS, CATEGORIAS } from '../db/db.js'
+import { useT } from '../i18n/index.js'
 
 export default function HabitModal({ open, onClose, onSubmit, initial }) {
   const reduce = useReducedMotion()
+  const { t, tList } = useT()
   const [form, setForm] = useState(() => blank(initial))
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const weekdays = tList('weekdays')
 
   useEffect(() => {
     if (open) setForm(blank(initial))
@@ -33,34 +35,34 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-line bg-panel p-5 pb-8 no-scrollbar"
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
-            <h2 className="text-lg font-extrabold">{initial ? 'Editar hábito' : 'Novo hábito'}</h2>
-            <p className="text-xs text-muted">Sem desculpas. Define e executa.</p>
+            <h2 className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
+            <p className="text-xs text-muted">{t('modal.subtitle')}</p>
 
             <div className="mt-5 space-y-5">
-              <Field label="Nome">
+              <Field label={t('modal.name')}>
                 <input
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
-                  placeholder="ex: Treinar, Ler, Beber água…"
+                  placeholder={t('modal.namePh')}
                   value={form.nome}
                   onChange={(e) => set('nome', e.target.value)}
                   maxLength={40}
                 />
               </Field>
 
-              <Field label="Tipo">
+              <Field label={t('modal.type')}>
                 <div className="grid grid-cols-3 gap-2">
-                  {HABIT_TYPES.map((t) => (
+                  {HABIT_TYPES.map((tipo) => (
                     <button
-                      key={t.value}
+                      key={tipo.value}
                       type="button"
-                      onClick={() => set('tipo', t.value)}
+                      onClick={() => set('tipo', tipo.value)}
                       className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
-                        form.tipo === t.value
-                          ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                        form.tipo === tipo.value
+                          ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
                       }`}
                     >
-                      {t.label}
+                      {t(`modal.type${tipo.value[0].toUpperCase()}${tipo.value.slice(1)}`)}
                     </button>
                   ))}
                 </div>
@@ -68,7 +70,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
 
               {showMeta && (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Meta">
+                  <Field label={t('modal.meta')}>
                     <input
                       type="number"
                       min={1}
@@ -77,10 +79,10 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       onChange={(e) => set('meta_atual', e.target.value)}
                     />
                   </Field>
-                  <Field label="Unidade">
+                  <Field label={t('modal.unit')}>
                     <input
                       className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
-                      placeholder={form.tipo === 'duracao' ? 'min' : 'ex: reps, páginas'}
+                      placeholder={form.tipo === 'duracao' ? 'min' : t('modal.unitPh')}
                       value={form.unidade}
                       onChange={(e) => set('unidade', e.target.value)}
                       maxLength={12}
@@ -89,20 +91,20 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </div>
               )}
 
-              <Field label="Frequência">
+              <Field label={t('modal.freq')}>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => set('frequencia', 'diaria')}
                     className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                       form.frequencia === 'diaria'
-                        ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                        ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                         : 'border-line bg-panel2 text-zinc-400'
                     }`}
                   >
-                    Todos os dias
+                    {t('modal.daysAll')}
                   </button>
-                  {WEEKDAY_KEYS.map((w, i) => (
+                  {weekdays.map((w, i) => (
                     <button
                       key={i}
                       type="button"
@@ -113,7 +115,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       }}
                       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                         form.frequencia !== 'diaria' && form.frequencia.includes(i)
-                          ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                          ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
                       }`}
                     >
@@ -123,7 +125,33 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </div>
               </Field>
 
-              <Field label="Ícone">
+              <Field label={t('modal.cat')}>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIAS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => set('categoria', c)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        form.categoria.trim().toUpperCase() === c
+                          ? 'border-brand-400 bg-brand-400/15 text-brand-200'
+                          : 'border-line bg-panel2 text-zinc-400'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="mt-2 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-brand-400"
+                  placeholder={t('modal.catOtherPh')}
+                  value={CATEGORIAS.some((c) => form.categoria.trim().toUpperCase() === c) ? '' : form.categoria}
+                  onChange={(e) => set('categoria', e.target.value)}
+                  maxLength={16}
+                />
+              </Field>
+
+              <Field label={t('modal.icon')}>
                 <div className="grid grid-cols-8 gap-1.5">
                   {ICONS.map((ic) => (
                     <button
@@ -131,7 +159,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       type="button"
                       onClick={() => set('icone', ic)}
                       className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
-                        form.icone === ic ? 'bg-zinc-100 ring-2 ring-zinc-300' : 'bg-panel2 hover:bg-zinc-800'
+                        form.icone === ic ? 'bg-brand-400/20 ring-2 ring-brand-300' : 'bg-panel2 hover:bg-zinc-800'
                       }`}
                     >
                       {ic}
@@ -140,26 +168,8 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </div>
               </Field>
 
-              <Field label="Cor">
-                <div className="flex flex-wrap gap-2">
-                  {PALETTE.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => set('cor', c)}
-                      className="h-8 w-8 rounded-full transition"
-                      style={{
-                        background: c,
-                        boxShadow: form.cor === c ? `0 0 0 3px #080808, 0 0 0 5px ${c}` : 'none',
-                        opacity: form.cor === c ? 1 : 0.7,
-                      }}
-                    />
-                  ))}
-                </div>
-              </Field>
-
               {showMeta && (
-                <Field label="Passo de ajuste automático">
+                <Field label={t('modal.step')}>
                   <input
                     type="number"
                     min={1}
@@ -171,7 +181,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Dias p/ subir (N)">
+                <Field label={t('modal.upDays')}>
                   <input
                     type="number"
                     min={1}
@@ -180,7 +190,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                     onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
                   />
                 </Field>
-                <Field label="Falhas p/ descer (M)">
+                <Field label={t('modal.downFails')}>
                   <input
                     type="number"
                     min={1}
@@ -200,7 +210,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   onClose()
                 }}
               >
-                {initial ? 'Guardar alterações' : 'Começar a grindar'}
+                {initial ? t('modal.save') : t('modal.submit')}
               </button>
             </div>
           </motion.div>
@@ -221,6 +231,7 @@ function blank(initial) {
       unidade: initial.unidade || '',
       passo: String(initial.passo),
       frequencia: initial.frequencia,
+      categoria: initial.categoria || 'Geral',
       dias_sucesso_seguidos: String(initial.dias_sucesso_seguidos),
       falhas_semana: String(initial.falhas_semana),
     }
@@ -234,6 +245,7 @@ function blank(initial) {
     unidade: '',
     passo: '1',
     frequencia: 'diaria',
+    categoria: 'Geral',
     dias_sucesso_seguidos: '7',
     falhas_semana: '2',
   }

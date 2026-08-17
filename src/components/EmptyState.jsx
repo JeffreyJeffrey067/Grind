@@ -1,19 +1,16 @@
 import { motion, useReducedMotion } from 'framer-motion'
-
-const MESSAGES = [
-  { icon: '🧱', text: 'Nada aqui ainda. Adiciona um hábito e começa a construir.' },
-  { icon: '🔥', text: 'Sem hábitos, sem grind. Cria o primeiro agora.' },
-  { icon: '⚡', text: 'A preguiça está a ganhar. Larga-lhe o primeiro hábito.' },
-]
+import { useT } from '../i18n/index.js'
 
 export default function EmptyState({ onAction, actionLabel, variant = 0 }) {
   const reduce = useReducedMotion()
-  const msg = MESSAGES[variant % MESSAGES.length]
+  const { t, tList } = useT()
+  const list = tList('empty.list')
+  const msg = list[variant % list.length] || list[0]
   return (
     <motion.div
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="card flex flex-col items-center gap-4 py-10 text-center"
+      className="flex flex-col items-center gap-4 px-6 py-16 text-center"
     >
       <motion.span
         className="animate-float-slow text-5xl"
@@ -25,7 +22,7 @@ export default function EmptyState({ onAction, actionLabel, variant = 0 }) {
       <p className="max-w-[260px] text-sm font-medium text-zinc-400">{msg.text}</p>
       {onAction && (
         <button className="btn-primary" onClick={onAction}>
-          {actionLabel || 'Adicionar hábito'}
+          {actionLabel || t('empty.action')}
         </button>
       )}
     </motion.div>

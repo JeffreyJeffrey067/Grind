@@ -27,6 +27,18 @@ body {
   scrollbar-width: none;
 }
 
+.ambient-orb {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(50px);
+  z-index: 0;
+}
+
+.text-glow-brand {
+  text-shadow: 0 0 30px rgba(167, 139, 250, 0.6);
+}
+
 @layer components {
   .card {
     @apply rounded-2xl border border-line bg-panel p-4;
@@ -37,8 +49,17 @@ body {
   .btn-primary {
     @apply btn bg-zinc-100 text-zinc-900 hover:bg-white;
   }
+  .btn-brand {
+    @apply btn text-[#0a0a0a] hover:brightness-110;
+    background: linear-gradient(180deg, #c4b5fd, #a78bfa);
+    box-shadow: 0 0 28px -6px rgba(167, 139, 250, 0.7);
+  }
   .btn-ghost {
     @apply btn border border-line bg-panel2 text-zinc-300 hover:border-zinc-600;
+  }
+  .btn-outline-brand {
+    @apply btn text-brand-300 hover:bg-brand-400/10;
+    border: 1px solid rgba(167, 139, 250, 0.35);
   }
 }
 

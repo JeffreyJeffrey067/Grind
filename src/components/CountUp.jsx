@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSpring, useMotionValueEvent } from 'framer-motion'
 
-export default function CountUp({ value, className, duration = 0.5 }) {
+export default function CountUp({ value, className, style, duration = 0.5 }) {
   const spring = useSpring(0, { stiffness: 140, damping: 22 })
   const [display, setDisplay] = useState(String(value))
 
@@ -17,5 +17,9 @@ export default function CountUp({ value, className, duration = 0.5 }) {
     spring.set(value)
   }, [value, spring, duration])
 
-  return <span className={className}>{display}</span>
+  return (
+    <span className={className} style={style}>
+      {display}
+    </span>
+  )
 }

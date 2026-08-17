@@ -60,12 +60,14 @@ export function monthCells(key) {
   return cells
 }
 
-export function fmtShort(key) {
+export function fmtShort(key, months) {
   const d = fromKey(key)
-  return `${pad(d.getDate())} ${monthName(d.getMonth()).slice(0, 3)}`
+  const name = months ? months[d.getMonth()] : monthName(d.getMonth())
+  return `${pad(d.getDate())} ${name.slice(0, 3)}`
 }
 
-export function fmtLong(key) {
+export function fmtLong(key, months) {
   const d = fromKey(key)
-  return `${pad(d.getDate())} de ${monthName(d.getMonth())}`
+  const name = months ? months[d.getMonth()] : monthName(d.getMonth())
+  return `${pad(d.getDate())} de ${name}`
 }

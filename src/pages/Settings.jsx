@@ -1,0 +1,176 @@
+import { useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { useT } from '../i18n/index.js'
+import { useLang } from '../i18n/index.js'
+import { useSettings } from '../store/settings.js'
+import { useStore } from '../store/useStore.js'
+
+export default function Settings() {
+  const reduce = useReducedMotion()
+  const { t } = useT()
+  const lang = useLang((s) => s.lang)
+  const setLang = useLang((s) => s.setLang)
+  const reminderTime = useSettings((s) => s.reminderTime)
+  const setReminderTime = useSettings((s) => s.setReminderTime)
+
+  const [status, setStatus] = useState(null)
+  const [pendingImport, setPendingImport] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onExport() {
+    try {
+      setBusy(true)
+      const data = await useStore.getState().exportBackup()
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const d = new Date()
+      const pad = (n) => String(n).padStart(2, '0')
+      a.download = `grind-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      setStatus('exported')
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onFile(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const payload = JSON.parse(text)
+      if (!payload || !Array.isArray(payload.habits) || !Array.isArray(payload.entries) || !Array.isArray(payload.adjustments)) {
+        setStatus('error')
+        return
+      }
+      setPendingImport(payload)
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  async function confirmImport() {
+    if (!pendingImport) return
+    try {
+      setBusy(true)
+      await useStore.getState().importBackup(pendingImport)
+      setStatus('imported')
+    } catch (e) {
+      console.error(e)
+      setStatus('error')
+    } finally {
+      setBusy(false)
+      setPendingImport(null)
+    }
+  }
+
+  return (
+    <div className="px-4 pt-6 pb-8">
+      <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <h1 className="text-2xl font-black tracking-tight">{t('settings.title')}</h1>
+        <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
+      </motion.div>
+
+      <div className="card mt-5">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>
+        <div className="mt-2 flex rounded-full border border-line bg-panel2 p-0.5">
+          {[
+            { id: 'en', label: t('settings.english') },
+            { id: 'pt', label: t('settings.portuguese') },
+          ].map((l) => (
+            <button
+              key={l.id}
+              onClick={() => setLang(l.id)}
+              className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                lang === l.id ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.reminder')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('settings.reminderDesc')}</p>
+        <input
+          type="time"
+          value={reminderTime}
+          onChange={(e) => setReminderTime(e.target.value)}
+          className="mt-3 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm text-zinc-200 outline-none focus:border-brand-400"
+          style={{ colorScheme: 'dark' }}
+        />
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.export')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('settings.exportDesc')}</p>
+        <button className="btn-brand mt-3 w-full" onClick={onExport} disabled={busy}>
+          {t('settings.exportBtn')}
+        </button>
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.import')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('settings.importDesc')}</p>
+        <label className="btn-outline-brand mt-3 w-full cursor-pointer">
+          {t('settings.importBtn')}
+          <input type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+        </label>
+      </div>
+
+      {status && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className={`mt-4 text-center text-sm font-bold ${
+            status === 'error' ? 'text-rose-400' : 'text-brand-300'
+          }`}
+        >
+          {status === 'exported' && t('settings.exported')}
+          {status === 'imported' && t('settings.imported')}
+          {status === 'error' && t('settings.importError')}
+        </motion.p>
+      )}
+
+      <AnimatePresence>
+        {pendingImport && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+              className="w-full max-w-sm rounded-3xl border border-line bg-panel p-5"
+            >
+              <h3 className="text-lg font-extrabold">{t('settings.confirmTitle')}</h3>
+              <p className="mt-2 text-sm text-muted">{t('settings.confirmText')}</p>
+              <div className="mt-5 flex gap-2.5">
+                <button className="btn-ghost flex-1" onClick={() => setPendingImport(null)}>
+                  {t('settings.cancel')}
+                </button>
+                <button className="btn-brand flex-1" onClick={confirmImport} disabled={busy}>
+                  {t('settings.confirm')}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

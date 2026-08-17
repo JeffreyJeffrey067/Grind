@@ -1,9 +1,7 @@
 import { addDays, daysBetween } from './dates.js'
 
 export function isDayCompleted(habit, entry, meta = habit.meta_atual) {
-  if (!entry) return false
-  if (habit.tipo === 'binario') return !!entry.completo
-  return (entry.valor ?? 0) >= meta
+  return !!entry?.completo
 }
 
 export function computeStreaks(habit, entries, today) {
@@ -50,9 +48,11 @@ export function consecutiveSuccessDays(habit, entries, today) {
 }
 
 export function last7DaysFailureCount(habit, entries, today) {
+  const created = habit.data_criacao ? habit.data_criacao.slice(0, 10) : null
   let fails = 0
   for (let i = 0; i < 7; i++) {
     const d = addDays(today, -i)
+    if (created && d < created) continue
     if (!isDayCompleted(habit, entries[d], habit.meta_atual)) fails += 1
   }
   return fails

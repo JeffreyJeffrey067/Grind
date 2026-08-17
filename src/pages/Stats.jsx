@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
+import { useT } from '../i18n/index.js'
 import ProgressRing from '../components/ProgressRing.jsx'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress, monthProgress, trendPct } from '../logic/stats.js'
 
 export default function Stats() {
   const reduce = useReducedMotion()
+  const { t } = useT()
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
   const today = useStore((s) => s.today)
@@ -38,14 +40,14 @@ export default function Stats() {
   return (
     <div className="px-4 pt-6 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-black tracking-tight">Stats</h1>
-        <p className="text-sm font-medium text-muted">Os números não mentem.</p>
+        <h1 className="text-2xl font-black tracking-tight">{t('stats.title')}</h1>
+        <p className="text-sm font-medium text-muted">{t('stats.subtitle')}</p>
       </motion.div>
 
       <div className="mt-5 grid grid-cols-3 gap-3">
-        <StatCard label="Semana" value={`${avgWeek}%`} color="#a3e635" />
-        <StatCard label="Hoje" value={`${totalDoneToday}/${rows.length}`} color="#38bdf8" />
-        <StatCard label="Top streak" value={`${bestStreak}`} color="#facc15" suffix="dias" />
+        <StatCard label={t('stats.week')} value={`${avgWeek}%`} color="#a78bfa" />
+        <StatCard label={t('stats.today')} value={`${totalDoneToday}/${rows.length}`} color="#c4b5fd" />
+        <StatCard label={t('stats.best')} value={`${bestStreak}`} color="#facc15" suffix={t('stats.days')} />
       </div>
 
       <div className="mt-5 space-y-3">
@@ -60,30 +62,28 @@ export default function Stats() {
               className="card"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg text-lg" style={{ background: `${r.habit.cor}1a` }}>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg text-lg" style={{ background: 'rgba(167,139,250,0.14)' }}>
                   {r.habit.icone}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{r.habit.nome}</p>
-                  <p className="text-xs text-muted">
-                    Streak {r.streaks.current} · melhor {r.streaks.best}
-                  </p>
+                  <p className="text-xs text-muted">{t('stats.streakLine', r.streaks.current, r.streaks.best)}</p>
                 </div>
-                <ProgressRing pct={r.week.pct} color={r.habit.cor} size={46} stroke={5}>
+                <ProgressRing pct={r.week.pct} color="#a78bfa" size={46} stroke={5}>
                   <span className="text-[10px] font-extrabold tabular-nums">{r.week.pct}%</span>
                 </ProgressRing>
               </div>
               <div className="mt-3 flex items-center justify-between rounded-xl bg-panel2 px-3 py-2 text-xs">
-                <span className="text-muted">Mês: {r.month.pct}%</span>
+                <span className="text-muted">{t('stats.month', r.month.pct)}</span>
                 <span className={diff === 0 ? 'text-muted' : diff > 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
-                  {diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '— igual'} vs semana passada
+                  {diff > 0 ? t('stats.up', diff) : diff < 0 ? t('stats.down', Math.abs(diff)) : t('stats.same')}
                 </span>
               </div>
             </motion.div>
           )
         })}
         {rows.length === 0 && (
-          <p className="card text-center text-sm text-muted">Sem dados. Cria hábitos primeiro.</p>
+          <p className="card text-center text-sm text-muted">{t('stats.empty')}</p>
         )}
       </div>
     </div>

@@ -1,26 +1,30 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { monthCells, fromKey, monthName, WEEKDAY_KEYS } from '../logic/dates.js'
+import { monthCells, fromKey } from '../logic/dates.js'
 import { isDayCompleted } from '../logic/streaks.js'
+import { useT } from '../i18n/index.js'
 
-export default function MonthlyGrid({ habit, entries, today, year, month }) {
+export default function MonthlyGrid({ habit, entries, today, year, month, selected, onSelect }) {
   const reduce = useReducedMotion()
+  const { t, tList } = useT()
   const cells = monthCells(`${year}-${String(month + 1).padStart(2, '0')}-01`)
   const meta = habit.meta_atual
+  const weekdays = tList('weekdays')
+  const months = tList('months')
 
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-bold">{monthName(month)} {year}</span>
+        <span className="text-sm font-bold">{months[month] || ''} {year}</span>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-muted">
-          <span>Menos</span>
-          {['#1c1c20', `${habit.cor}44`, `${habit.cor}77`, habit.cor].map((c) => (
+          <span>−</span>
+          {['#1c1c20', '#a78bfa44', '#a78bfa77', '#a78bfa'].map((c) => (
             <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
           ))}
-          <span>Mais</span>
+          <span>+</span>
         </div>
       </div>
       <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-1">
-        {['', ...WEEKDAY_KEYS].map((w, i) => (
+        {['', ...weekdays].map((w, i) => (
           <span key={i} className="flex items-center justify-center text-[10px] font-medium text-muted">
             {w}
           </span>
@@ -28,12 +32,15 @@ export default function MonthlyGrid({ habit, entries, today, year, month }) {
         {cells.map((cell, i) => {
           const entry = entries[cell.date]
           const done = isDayCompleted(habit, entry, meta)
+          const hasNote = !!(entry && entry.nota)
           const d = fromKey(cell.date)
           const isToday = cell.date === today
+          const isSelected = cell.date === selected
           const opacity = cell.inMonth ? 1 : 0.15
           return (
-            <motion.div
+            <motion.button
               key={cell.date}
+              onClick={() => cell.inMonth && onSelect && onSelect(cell.date)}
               initial={reduce ? false : { scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: cell.inMonth ? 1 : 0.15 }}
               transition={
@@ -41,17 +48,22 @@ export default function MonthlyGrid({ habit, entries, today, year, month }) {
                   ? { duration: 0 }
                   : { delay: 0.015 * i, type: 'spring', stiffness: 300, damping: 20 }
               }
-              className="flex aspect-square items-center justify-center rounded-[5px] text-[9px] font-semibold"
+              className="relative flex aspect-square items-center justify-center rounded-[5px] text-[9px] font-semibold"
               style={{
-                background: done ? habit.cor : '#1c1c20',
+                background: done ? '#a78bfa' : '#1c1c20',
                 opacity,
-                boxShadow: done ? `0 0 8px -1px ${habit.cor}77` : 'none',
+                boxShadow: isSelected
+                  ? '0 0 0 2px #080808, 0 0 0 3px #facc15'
+                  : done
+                    ? '0 0 8px -1px #a78bfa77'
+                    : 'none',
               }}
-              title={`${cell.date}${done ? ' · feito' : ''}`}
+              title={`${cell.date}${done ? ' · ✓' : ''}`}
             >
               {isToday && <span className="h-1.5 w-1.5 rounded-full bg-black" />}
               <span className={done ? 'hidden' : ''}>{d.getDate()}</span>
-            </motion.div>
+              {hasNote && <span className="absolute bottom-0.5 right-0.5 h-1 w-1 rounded-full bg-white/80" />}
+            </motion.button>
           )
         })}
       </div>

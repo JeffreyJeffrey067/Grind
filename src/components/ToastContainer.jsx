@@ -1,16 +1,11 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
-
-const COPY = {
-  'adjust-up': (t) => `Meta de "${t.habitNome}" subiu de ${t.metaAnterior} para ${t.metaNova}. A zona de conforto acabou.`,
-  'adjust-down': (t) => `Meta de "${t.habitNome}" desceu de ${t.metaAnterior} para ${t.metaNova}. Não dramatizes — volta ao trabalho.`,
-  best: (t) => `Novo recorde em "${t.habitNome}": ${t.streak} dias. Isto é Grind.`,
-}
+import { useT } from '../i18n/index.js'
 
 const STYLE = {
-  'adjust-up': { border: '#fb923c55', accent: '#fb923c', icon: '📈' },
-  'adjust-down': { border: '#38bdf855', accent: '#38bdf8', icon: '📉' },
+  'adjust-up': { border: '#facc1555', accent: '#facc15', icon: '📈' },
+  'adjust-down': { border: '#a78bfa55', accent: '#a78bfa', icon: '📉' },
   best: { border: '#facc1555', accent: '#facc15', icon: '🏆' },
 }
 
@@ -42,12 +37,21 @@ function ConfettiBurst({ color }) {
 
 function Toast({ toast }) {
   const reduce = useReducedMotion()
+  const { t } = useT()
   const dismissToast = useStore((s) => s.dismissToast)
   const style = STYLE[toast.kind]
 
+  const title = toast.kind === 'best' ? t('toast.bestTitle') : t('toast.adjustUpTitle')
+  const body =
+    toast.kind === 'best'
+      ? t('toast.best', toast.habitNome, toast.streak)
+      : toast.kind === 'adjust-down'
+        ? t('toast.adjustDown', toast.habitNome, toast.metaAnterior, toast.metaNova)
+        : t('toast.adjustUp', toast.habitNome, toast.metaAnterior, toast.metaNova)
+
   useEffect(() => {
-    const t = setTimeout(() => dismissToast(toast.id), 4000)
-    return () => clearTimeout(t)
+    const tmr = setTimeout(() => dismissToast(toast.id), 4000)
+    return () => clearTimeout(tmr)
   }, [toast.id])
 
   return (
@@ -66,11 +70,9 @@ function Toast({ toast }) {
         <span className="text-2xl">{style.icon}</span>
         <div>
           <p className="text-sm font-bold" style={{ color: style.accent }}>
-            {toast.kind === 'adjust-up' && 'Ajuste de meta'}
-            {toast.kind === 'adjust-down' && 'Ajuste de meta'}
-            {toast.kind === 'best' && 'Recorde batido'}
+            {title}
           </p>
-          <p className="mt-0.5 text-sm text-zinc-300">{COPY[toast.kind](toast)}</p>
+          <p className="mt-0.5 text-sm text-zinc-300">{body}</p>
         </div>
       </div>
     </motion.div>
