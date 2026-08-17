@@ -60,7 +60,7 @@ export default function HabitRow({ habit, entry, pct, onOpen, onToggle }) {
               onToggle(habit.id)
             }}
             aria-label={todayDone ? t('habitRow.unmarkDone') : t('habitRow.markDone')}
-            className={`relative flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+            className={`tap relative flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
               todayDone ? '' : 'bg-zinc-700'
             }`}
             style={

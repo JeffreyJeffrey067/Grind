@@ -164,7 +164,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       <div className="card mt-4">
         <span className="text-sm font-bold">{t('detail.noteLabel')}</span>
         <textarea
-          className="mt-2 w-full resize-none rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-brand-400"
+          className="mt-2 w-full resize-none rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
           placeholder={t('detail.notePlaceholder')}
           maxLength={200}
           rows={2}
@@ -183,14 +183,14 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
         </button>
       </div>
 
-      <div className="card mt-4">
+      <div className="card mt-4 p-3">
         <MonthlyGrid habit={habit} entries={map} today={today} year={year} month={month} selected={selectedDay} onSelect={setSelectedDay} />
         <div className="mt-3 flex items-center justify-center gap-2">
-          <button className="btn-ghost !px-3 !py-1 text-xs" onClick={() => (month === 0 ? (setMonth(11), setYear(year - 1)) : setMonth(month - 1))}>
+          <button className="tap btn-ghost !px-3 !py-1 text-xs" onClick={() => (month === 0 ? (setMonth(11), setYear(year - 1)) : setMonth(month - 1))}>
             ‹
           </button>
           <span className="text-xs font-bold text-muted">{t('detail.prevMonth')}</span>
-          <button className="btn-ghost !px-3 !py-1 text-xs" onClick={() => { setMonth(Number(today.slice(5, 7)) - 1); setYear(Number(today.slice(0, 4))); setSelectedDay(today) }}>
+          <button className="tap btn-ghost !px-3 !py-1 text-xs" onClick={() => { setMonth(Number(today.slice(5, 7)) - 1); setYear(Number(today.slice(0, 4))); setSelectedDay(today) }}>
             {t('detail.todayBtn')}
           </button>
         </div>

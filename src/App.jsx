@@ -97,7 +97,7 @@ export default function App() {
         <div className="relative z-10">
           <AnimatePresence>
             {detailId ? (
-              <motion.div key="detail" className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar" initial={false}>
+              <motion.div key="detail" className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]" initial={false}>
                 <HabitDetail
                   habitId={detailId}
                   onClose={() => setDetailId(null)}

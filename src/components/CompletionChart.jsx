@@ -44,7 +44,7 @@ export default function CompletionChart({ habits, entries, today }) {
             <button
               key={r}
               onClick={() => setRange(r)}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+              className={`tap rounded-full px-3 py-1 text-xs font-bold transition ${
                 range === r ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
               }`}
             >

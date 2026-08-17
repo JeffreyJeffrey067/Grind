@@ -18,6 +18,17 @@ function greetingFor(today, greetings) {
   return greetings[dayOfYear % greetings.length]
 }
 
+function useIsNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 380px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 380px)')
+    const onChange = (e) => setNarrow(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return narrow
+}
+
 function dayPct(habit, entry) {
   if (!entry) return 0
   if (entry.completo) return 100
@@ -26,6 +37,7 @@ function dayPct(habit, entry) {
 
 export default function Dashboard({ onOpenHabit }) {
   const reduce = useReducedMotion()
+  const narrow = useIsNarrow()
   const { t, tList } = useT()
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
@@ -122,9 +134,9 @@ export default function Dashboard({ onOpenHabit }) {
             initial={reduce ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className="mt-5 flex items-center justify-center gap-4"
+            className={`mt-5 flex items-center justify-center ${narrow ? 'gap-3' : 'gap-4'}`}
           >
-            <div className="w-[86px] text-right">
+            <div className={`${narrow ? 'w-[76px]' : 'w-[86px]'} text-right`}>
               <p className="flex items-center justify-end gap-1 font-display text-3xl font-extrabold tabular-nums leading-none">
                 <span className="text-lg text-gold">⚡</span>
                 <CountUp value={bestStreak} />
@@ -132,8 +144,8 @@ export default function Dashboard({ onOpenHabit }) {
               <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">{t('dashboard.streak')}</p>
             </div>
 
-            <div className="flex flex-col items-center">
-              <ProgressRing pct={overall} color="#a78bfa" size={148} stroke={11}>
+            <div className="flex min-w-0 flex-col items-center">
+              <ProgressRing pct={overall} color="#a78bfa" size={narrow ? 140 : 148} stroke={11}>
                 <div className="text-center">
                   <CountUp value={overall} className="font-display text-[40px] font-extrabold leading-none tabular-nums text-glow-brand" />
                   <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-muted">{t('dashboard.overall')}</p>
@@ -141,7 +153,7 @@ export default function Dashboard({ onOpenHabit }) {
               </ProgressRing>
             </div>
 
-            <div className="w-[86px]">
+            <div className={`${narrow ? 'w-[76px]' : 'w-[86px]'}`}>
               <p className="font-display text-3xl font-extrabold tabular-nums leading-none">
                 <CountUp value={fullDays} />
               </p>
@@ -165,7 +177,7 @@ export default function Dashboard({ onOpenHabit }) {
             <button
               onClick={() => setBannerDismissed(true)}
               aria-label={t('reminder.close')}
-              className="shrink-0 rounded-full px-1 text-lg leading-none text-gold/70 hover:text-gold"
+              className="-m-2 shrink-0 rounded-full p-2 text-lg leading-none text-gold/70 hover:text-gold"
             >
               ✕
             </button>

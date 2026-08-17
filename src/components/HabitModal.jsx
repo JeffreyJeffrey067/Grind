@@ -32,7 +32,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             animate={{ y: 0 }}
             exit={reduce ? { y: 0 } : { y: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-line bg-panel p-5 pb-8 no-scrollbar"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-panel p-5 pb-[max(2rem,env(safe-area-inset-bottom))] no-scrollbar"
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
             <h2 className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
@@ -41,7 +41,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             <div className="mt-5 space-y-5">
               <Field label={t('modal.name')}>
                 <input
-                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                   placeholder={t('modal.namePh')}
                   value={form.nome}
                   onChange={(e) => set('nome', e.target.value)}
@@ -56,7 +56,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       key={tipo.value}
                       type="button"
                       onClick={() => set('tipo', tipo.value)}
-                      className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                      className={`tap rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                         form.tipo === tipo.value
                           ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
@@ -74,14 +74,14 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                     <input
                       type="number"
                       min={1}
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                       value={form.meta_atual}
                       onChange={(e) => set('meta_atual', e.target.value)}
                     />
                   </Field>
                   <Field label={t('modal.unit')}>
                     <input
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                       placeholder={form.tipo === 'duracao' ? 'min' : t('modal.unitPh')}
                       value={form.unidade}
                       onChange={(e) => set('unidade', e.target.value)}
@@ -96,7 +96,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   <button
                     type="button"
                     onClick={() => set('frequencia', 'diaria')}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                       form.frequencia === 'diaria'
                         ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                         : 'border-line bg-panel2 text-zinc-400'
@@ -113,7 +113,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                         const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
                         set('frequencia', next.length ? next : 'diaria')
                       }}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                         form.frequencia !== 'diaria' && form.frequencia.includes(i)
                           ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
@@ -132,7 +132,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       key={c}
                       type="button"
                       onClick={() => set('categoria', c)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                         form.categoria.trim().toUpperCase() === c
                           ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
@@ -143,7 +143,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   ))}
                 </div>
                 <input
-                  className="mt-2 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-brand-400"
+                  className="mt-2 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
                   placeholder={t('modal.catOtherPh')}
                   value={CATEGORIAS.some((c) => form.categoria.trim().toUpperCase() === c) ? '' : form.categoria}
                   onChange={(e) => set('categoria', e.target.value)}
@@ -173,7 +173,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   <input
                     type="number"
                     min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                     value={form.passo}
                     onChange={(e) => set('passo', e.target.value)}
                   />
@@ -185,7 +185,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   <input
                     type="number"
                     min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                     value={form.dias_sucesso_seguidos}
                     onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
                   />
@@ -194,7 +194,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                   <input
                     type="number"
                     min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
+                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
                     value={form.falhas_semana}
                     onChange={(e) => set('falhas_semana', e.target.value)}
                   />

@@ -28,10 +28,10 @@ export default function Habits({ onAdd }) {
     if (confirming === h.id) {
       return (
         <div className="flex gap-1.5">
-          <button className="btn !px-2 !py-1 text-xs font-bold text-rose-400" onClick={async () => { await removeHabit(h.id); setConfirming(null) }}>
+          <button className="tap btn !px-2 !py-1 text-xs font-bold text-rose-400" onClick={async () => { await removeHabit(h.id); setConfirming(null) }}>
             {t('habits.delete')}
           </button>
-          <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setConfirming(null)}>
+          <button className="tap btn-ghost !px-2 !py-1 text-xs" onClick={() => setConfirming(null)}>
             {t('habits.no')}
           </button>
         </div>
@@ -39,11 +39,11 @@ export default function Habits({ onAdd }) {
     }
     return (
       <>
-        <button className="btn-ghost !px-2.5 !py-1.5 text-xs" onClick={() => setEditing(h)}>
+        <button className="tap btn-ghost !px-2.5 !py-1.5 text-xs" onClick={() => setEditing(h)}>
           {t('habits.edit')}
         </button>
         <button
-          className={`flex h-7 w-12 items-center rounded-full p-0.5 transition ${h.ativo ? 'bg-brand-400' : 'bg-zinc-700'}`}
+          className={`tap flex h-7 w-12 items-center rounded-full p-0.5 transition ${h.ativo ? 'bg-brand-400' : 'bg-zinc-700'}`}
           onClick={() => toggleActive(h.id)}
           aria-label={t('habits.activeAria')}
         >
@@ -54,7 +54,7 @@ export default function Habits({ onAdd }) {
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
           />
         </button>
-        <button className="text-lg text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
+        <button className="-m-2 p-2 text-lg text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
           🗑
         </button>
       </>
@@ -86,10 +86,10 @@ export default function Habits({ onAdd }) {
                 initial={reduce ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, x: -40 }}
-                className="card flex items-center gap-3"
+                className="card flex select-none items-center gap-3"
                 style={{ touchAction: 'none' }}
               >
-                <span className="cursor-grab select-none text-muted active:cursor-grabbing" aria-hidden>
+                <span className="flex h-10 w-6 shrink-0 cursor-grab select-none items-center justify-center text-lg text-muted active:cursor-grabbing" aria-hidden>
                   ⠿
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(167,139,250,0.14)' }}>

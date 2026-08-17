@@ -89,7 +89,7 @@ export default function Settings() {
             <button
               key={l.id}
               onClick={() => setLang(l.id)}
-              className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`tap flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 lang === l.id ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
               }`}
             >
@@ -106,7 +106,7 @@ export default function Settings() {
           type="time"
           value={reminderTime}
           onChange={(e) => setReminderTime(e.target.value)}
-          className="mt-3 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-sm text-zinc-200 outline-none focus:border-brand-400"
+          className="mt-3 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
           style={{ colorScheme: 'dark' }}
         />
       </div>
