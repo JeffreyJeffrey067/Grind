@@ -1,14 +1,14 @@
 {
-  "name": "Grind",
+  "name": "Grind — Build discipline.",
   "short_name": "Grind",
-  "description": "Habit tracker sem desculpas. Local, offline, sem contas.",
+  "description": "A habit system for discipline and progressive overload. Build consistency one day at a time.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#080808",
   "theme_color": "#080808",
-  "lang": "pt",
+  "lang": "en",
   "categories": ["productivity", "health", "lifestyle"],
   "icons": [
     {

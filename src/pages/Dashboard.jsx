@@ -14,6 +14,7 @@ import { weekProgress, dayProgress, dailyProgress } from '../logic/stats.js'
 import { categoryWeeklyTrend } from '../logic/categories.js'
 import { goalProgress, goalStatus, daysLeft } from '../logic/goals.js'
 import { CATEGORIAS } from '../db/db.js'
+import { useAuth } from '../store/auth.js'
 
 const CompletionChart = lazy(() => import('../components/CompletionChart.jsx'))
 
@@ -41,6 +42,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
   const reduce = useReducedMotion()
   const narrow = useIsNarrow()
   const { t, tList } = useT()
+  const mantra = useAuth((s) => (s.preferences ? s.preferences.mantra : null))
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
   const goals = useStore((s) => s.goals)
@@ -173,6 +175,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight">{greet.line}</h1>
         <p className="mt-1 text-sm text-muted">{greet.sub}</p>
+        {mantra && <p className="mt-3 text-[11px] font-semibold tracking-wide text-zinc-600">“{mantra}”</p>}
       </motion.div>
 
       {(atRisk.length > 0 || nudgeHabits.length > 0) && (

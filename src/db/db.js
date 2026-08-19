@@ -41,6 +41,31 @@ db.version(4).stores({
   milestones: 'id, goal_id, ordem',
 })
 
+db.version(5).stores({
+  habits: 'id, nome, ativo, data_criacao, ordem, goal_id',
+  entries: 'id, habit_id, data, completo, [habit_id+data]',
+  adjustments: 'id, habit_id, data',
+  goals: 'id, ativo, ordem',
+  milestones: 'id, goal_id, ordem',
+  deletions: 'id, table, record_id, deleted_at',
+  sync_state: 'key',
+})
+
+const nowIso = () => new Date().toISOString()
+
+async function addTombstone(table, recordId) {
+  try {
+    await db.deletions.put({
+      id: `${table}|${recordId}`,
+      table,
+      record_id: recordId,
+      deleted_at: nowIso(),
+    })
+  } catch {
+    /* ignore */
+  }
+}
+
 export const HABIT_TYPES = [
   { value: 'binario', label: 'Binário', desc: 'Feito / não feito' },
   { value: 'quantidade', label: 'Quantidade', desc: 'Conta algo (reps, páginas…)' },
@@ -89,29 +114,31 @@ export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade,
     frequencia: isOneTime ? null : frequencia || 'diaria',
     dias_sucesso_seguidos: Number(dias_sucesso_seguidos) || 7,
     falhas_semana: Number(falhas_semana) || 2,
-    data_criacao: new Date().toISOString(),
+    data_criacao: nowIso(),
     ativo: true,
     goal_id: goal_id || null,
     data_prazo: isOneTime ? data_prazo || null : null,
+    updated_at: nowIso(),
   }
   const id = await db.habits.add(habit)
   return { ...habit, id }
 }
 
 export async function updateHabit(id, patch) {
-  await db.habits.update(id, patch)
+  await db.habits.update(id, { ...patch, updated_at: nowIso() })
 }
 
 export async function deleteHabit(id) {
-  await db.transaction('rw', db.habits, db.entries, db.adjustments, async () => {
+  await db.transaction('rw', db.habits, db.entries, db.adjustments, db.deletions, async () => {
     await db.habits.delete(id)
     await db.entries.where('habit_id').equals(id).delete()
     await db.adjustments.where('habit_id').equals(id).delete()
+    await addTombstone('habits', id)
   })
 }
 
 export async function setHabitActive(id, ativo) {
-  await db.habits.update(id, { ativo })
+  await db.habits.update(id, { ativo, updated_at: nowIso() })
 }
 
 export function entryKey(habitId, date) {
@@ -138,6 +165,7 @@ export async function upsertEntry(habit, date, { valor, completo, nota }) {
     if (valor !== undefined) patch.valor = valor
     if (completo !== undefined) patch.completo = completo
     if (nota !== undefined) patch.nota = nota
+    patch.updated_at = nowIso()
     await db.entries.update(existing.id, patch)
     return { ...existing, ...patch }
   }
@@ -148,7 +176,8 @@ export async function upsertEntry(habit, date, { valor, completo, nota }) {
     valor: valor !== undefined ? valor : null,
     completo: completo ?? false,
     nota: nota !== undefined ? nota : null,
-    criado_em: new Date().toISOString(),
+    criado_em: nowIso(),
+    updated_at: nowIso(),
   }
   await db.entries.add(entry)
   return entry
@@ -156,7 +185,10 @@ export async function upsertEntry(habit, date, { valor, completo, nota }) {
 
 export async function deleteEntry(habitId, date) {
   const existing = await db.entries.where('habit_id').equals(habitId).and((e) => e.data === date).first()
-  if (existing) await db.entries.delete(existing.id)
+  if (existing) {
+    await db.entries.delete(existing.id)
+    await addTombstone('entries', existing.id)
+  }
 }
 
 export async function addAdjustment({ habit_id, data, meta_anterior, meta_nova, motivo }) {
@@ -169,7 +201,8 @@ export async function addAdjustment({ habit_id, data, meta_anterior, meta_nova, 
     meta_nova,
     motivo,
     automatico: true,
-    criado_em: new Date().toISOString(),
+    criado_em: nowIso(),
+    updated_at: nowIso(),
   }
   await db.adjustments.add(adj)
   return adj
@@ -193,22 +226,25 @@ export async function createGoal({ nome, descricao, icone, cor, data_prazo, ativ
     meta_volume: meta_volume != null && Number(meta_volume) > 0 ? Number(meta_volume) : null,
     ativo,
     ordem,
+    updated_at: nowIso(),
   }
   await db.goals.add(goal)
   return goal
 }
 
 export async function updateGoal(id, patch) {
-  await db.goals.update(id, patch)
+  await db.goals.update(id, { ...patch, updated_at: nowIso() })
 }
 
 export async function deleteGoal(id) {
-  await db.transaction('rw', db.goals, db.milestones, db.habits, async () => {
+  await db.transaction('rw', db.goals, db.milestones, db.habits, db.deletions, async () => {
     await db.goals.delete(id)
     await db.milestones.where('goal_id').equals(id).delete()
     await db.habits.where('goal_id').equals(id).modify((h) => {
       h.goal_id = null
+      h.updated_at = nowIso()
     })
+    await addTombstone('goals', id)
   })
 }
 
@@ -225,17 +261,19 @@ export async function createMilestone(goalId, nome) {
     ordem: siblings.length,
     completo: false,
     data_conclusao: null,
+    updated_at: nowIso(),
   }
   await db.milestones.add(m)
   return m
 }
 
 export async function updateMilestone(id, patch) {
-  await db.milestones.update(id, patch)
+  await db.milestones.update(id, { ...patch, updated_at: nowIso() })
 }
 
 export async function deleteMilestone(id) {
   await db.milestones.delete(id)
+  await addTombstone('milestones', id)
 }
 
 export async function exportData() {

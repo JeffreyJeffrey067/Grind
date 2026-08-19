@@ -1,16 +1,22 @@
 import { useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
 import { useT } from '../i18n/index.js'
 import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
+import { useAuth } from '../store/auth.js'
 import { isSupported, getPermission, requestPermission, runCheck } from '../services/notifications.js'
+import { syncWithCloud, getLastSyncAt } from '../services/sync.js'
+import { MANTRAS } from '../logic/onboarding.js'
 
 export default function Settings() {
   const reduce = useReducedMotion()
+  const navigate = useNavigate()
   const { t } = useT()
   const lang = useLang((s) => s.lang)
   const setLang = useLang((s) => s.setLang)
+  const { user, profile, preferences, updateProfile, updatePreferences, signOut, localMode } = useAuth()
   const reminderTime = useSettings((s) => s.reminderTime)
   const setReminderTime = useSettings((s) => s.setReminderTime)
   const notificationsEnabled = useSettings((s) => s.notificationsEnabled)
@@ -26,6 +32,30 @@ export default function Settings() {
   const [pendingImport, setPendingImport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notifMsg, setNotifMsg] = useState(null)
+
+  const [displayName, setDisplayName] = useState(profile?.display_name || '')
+  const [mantraInput, setMantraInput] = useState(preferences?.mantra || '')
+  const [profileMsg, setProfileMsg] = useState(null)
+  const [syncState, setSyncState] = useState({ syncing: false, last: null, ok: null })
+
+  async function onSaveProfile() {
+    setProfileMsg(null)
+    const prof = await updateProfile({ display_name: displayName.trim() || 'Grinder' })
+    const prefs = await updatePreferences({ mantra: mantraInput.trim() || null })
+    setProfileMsg(prof.ok && prefs.ok ? 'saved' : 'error')
+  }
+
+  async function onSyncNow() {
+    setSyncState((s) => ({ ...s, syncing: true, ok: null }))
+    const res = await syncWithCloud(user?.id)
+    const last = await getLastSyncAt()
+    setSyncState({ syncing: false, last, ok: res.ok })
+  }
+
+  async function onLogout() {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
 
   async function onMaster(next) {
     setNotifMsg(null)
@@ -114,6 +144,98 @@ export default function Settings() {
         <h1 className="text-2xl font-black tracking-tight">{t('settings.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
       </motion.div>
+
+      <div className="card mt-5">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Account</span>
+
+        <label htmlFor="settings-name" className="mt-4 block text-xs font-semibold text-zinc-400">
+          Display name
+        </label>
+        <input
+          id="settings-name"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          className="mt-1.5 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
+          style={{ colorScheme: 'dark' }}
+        />
+
+        <label htmlFor="settings-mantra" className="mt-4 block text-xs font-semibold text-zinc-400">
+          Daily mantra
+        </label>
+        <input
+          id="settings-mantra"
+          value={mantraInput}
+          onChange={(e) => setMantraInput(e.target.value)}
+          placeholder="Something to remember…"
+          className="mt-1.5 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
+          style={{ colorScheme: 'dark' }}
+        />
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {MANTRAS.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMantraInput(m)}
+              className={`tap rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                mantraInput === m ? 'border-brand-400/50 bg-brand-400/15 text-brand-200' : 'border-line text-zinc-500'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+
+        <button className="btn-brand mt-4 w-full" onClick={onSaveProfile} disabled={busy}>
+          Save
+        </button>
+        {profileMsg && (
+          <p className={`mt-2 text-center text-xs font-bold ${profileMsg === 'saved' ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {profileMsg === 'saved' ? 'Saved.' : 'Could not save.'}
+          </p>
+        )}
+
+        {user && (
+          <div className="mt-4 rounded-xl bg-panel2 px-3 py-2.5 text-xs text-zinc-500">
+            <span className="block truncate font-semibold text-zinc-300">{user.email}</span>
+            {localMode && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-gold">Local mode</span>}
+          </div>
+        )}
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Sync</span>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">
+              {syncState.ok === false
+                ? 'Sync failed'
+                : syncState.syncing
+                  ? 'Syncing…'
+                  : syncState.last
+                    ? 'Last synced'
+                    : 'Not synced yet'}
+            </p>
+            {syncState.last && !syncState.syncing && (
+              <p className="mt-0.5 text-[11px] text-zinc-600">
+                {new Date(syncState.last).toLocaleString()}
+              </p>
+            )}
+            {syncState.ok === false && (
+              <p className="mt-0.5 text-[11px] font-semibold text-rose-400">Check your connection.</p>
+            )}
+          </div>
+          <button className="btn-ghost shrink-0" onClick={onSyncNow} disabled={syncState.syncing}>
+            {syncState.syncing ? '…' : 'Sync now'}
+          </button>
+        </div>
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Session</span>
+        <button className="btn-outline-brand mt-3 w-full text-rose-300" onClick={onLogout}>
+          Log out
+        </button>
+      </div>
 
       <div className="card mt-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>
