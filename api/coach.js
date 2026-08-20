@@ -1,7 +1,10 @@
-import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
+import { COACH_SYSTEM_PROMPT, buildCoachPrompt, extractGeminiText, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash'
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
 const UPSTREAM_TIMEOUT_MS = 9000
+// Coach responses target 60-140 words (~200-300 tokens); 1024 leaves room for
+// longer weekly/ask answers without risking a MAX_TOKENS cut-off.
+const MAX_OUTPUT_TOKENS = 1024
 
 function geminiUrl(model, key) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`
@@ -76,7 +79,7 @@ export default async function handler(req, res) {
   const geminiBody = {
     systemInstruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: 800 },
+    generationConfig: { temperature: 0.6, maxOutputTokens: MAX_OUTPUT_TOKENS },
   }
 
   const ctrl = new AbortController()
@@ -97,12 +100,15 @@ export default async function handler(req, res) {
       return
     }
     const data = await upstream.json()
-    const text = data?.candidates?.[0]?.content?.parts?.map((p) => (typeof p.text === 'string' ? p.text : '')).join('') || ''
-    if (!text.trim()) {
+    const extracted = extractGeminiText(data)
+    // Never ship a partial response: if generation hit the token cap, the text
+    // may end mid-sentence. Signal invalid so the client can retry instead of
+    // rendering a cut-off answer.
+    if (!extracted || extracted.truncated) {
       respond(res, 502, { ok: false, error: 'invalid' })
       return
     }
-    respond(res, 200, { ok: true, text: text.trim() })
+    respond(res, 200, { ok: true, text: extracted.text })
   } catch (e) {
     if (e && e.name === 'AbortError') {
       respond(res, 504, { ok: false, error: 'timeout' })
