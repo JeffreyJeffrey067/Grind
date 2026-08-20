@@ -21,6 +21,8 @@ export default function Footer() {
             <a href="#day" className="transition hover:text-zinc-200">Your day</a>
             <a href="#goals" className="transition hover:text-zinc-200">Goals</a>
             <Link to="/login" className="transition hover:text-zinc-200">Log in</Link>
+            <Link to="/privacy" className="transition hover:text-zinc-200">Privacy</Link>
+            <Link to="/terms" className="transition hover:text-zinc-200">Terms</Link>
           </nav>
           <Button to={dest} variant="outline" size="sm">
             START GRINDING

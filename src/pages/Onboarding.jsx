@@ -59,6 +59,10 @@ export default function Onboarding() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
+    document.title = 'Setup — Grind'
+  }, [])
+
+  useEffect(() => {
     saveDraft({ goal, customGoal, focusIds, mantra, customMantra })
   }, [goal, customGoal, focusIds, mantra, customMantra])
 
@@ -157,19 +161,19 @@ export default function Onboarding() {
                   {profile?.display_name ? `Welcome, ${profile.display_name}` : 'Welcome'}
                 </p>
                 <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-zinc-50 sm:text-6xl">
-                  Let&rsquo;s build
+                  Let&rsquo;s establish
                   <br />
-                  your system.
+                  your standard.
                 </h1>
                 <p className="mt-5 max-w-sm text-base leading-relaxed text-zinc-500">
-                  Three quick choices. Thirty seconds. Then Grind is yours.
+                  A few choices. One standard. Then the work begins.
                 </p>
               </StepShell>
             )}
 
             {step === 1 && (
               <StepShell>
-                <StepTitle n="1" title="What are you working towards?" />
+                <StepTitle n="1" title="What are you trying to change?" />
                 <div className="mt-8 grid grid-cols-2 gap-2.5">
                   {PRIMARY_GOALS.map((g) => (
                     <button
@@ -210,8 +214,8 @@ export default function Onboarding() {
 
             {step === 2 && (
               <StepShell>
-                <StepTitle n="2" title="What do you want to improve?" />
-                <p className="mt-3 text-sm text-zinc-500">Pick a few. We&rsquo;ll set up matching habits.</p>
+                <StepTitle n="2" title="What behaviours will get you there?" />
+                <p className="mt-3 text-sm text-zinc-500">Pick a few. Each one becomes a daily standard.</p>
                 <div className="mt-7 grid grid-cols-2 gap-2.5">
                   {FOCUS_OPTIONS.map((f) => {
                     const on = focusIds.includes(f.id)
@@ -236,7 +240,7 @@ export default function Onboarding() {
 
             {step === 3 && (
               <StepShell>
-                <StepTitle n="3" title="What do you want to remember when you don't feel like doing it?" />
+                <StepTitle n="3" title="What do you want to remember when resistance shows up?" />
                 <div className="mt-8 flex flex-wrap gap-2.5">
                   {MANTRAS.map((m) => (
                     <button
@@ -275,7 +279,9 @@ export default function Onboarding() {
             {step === 4 && (
               <StepShell>
                 <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">Your grind</p>
-                <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-zinc-50">Set up.</h1>
+                <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-zinc-50">
+                  Ready to commit?
+                </h1>
 
                 <div className="mt-8 space-y-3">
                   <SummaryRow label="Goal">
@@ -284,14 +290,19 @@ export default function Onboarding() {
                   <SummaryRow label="Focus">
                     {summary.focus.length ? summary.focus.map((f) => f.label).join(' · ') : 'None'}
                   </SummaryRow>
-                  <SummaryRow label="Daily reminder">
+                  <SummaryRow label="Standard">
+                    {summary.focus.length
+                      ? `${summary.focus.length} habit${summary.focus.length > 1 ? 's' : ''} · configured`
+                      : 'None'}
+                  </SummaryRow>
+                  <SummaryRow label="Mantra">
                     {summary.mantra ? `“${summary.mantra}”` : 'None'}
                   </SummaryRow>
                 </div>
 
                 <p className="mt-6 text-sm leading-relaxed text-zinc-500">
                   {summary.focus.length
-                    ? `${summary.focus.length} habit${summary.focus.length > 1 ? 's' : ''} will be ready today. You can change anything later in Settings.`
+                    ? `${summary.focus.length} habit${summary.focus.length > 1 ? 's' : ''} will be set today. You can adjust anything later.`
                     : 'You can add habits anytime from the app.'}
                 </p>
 

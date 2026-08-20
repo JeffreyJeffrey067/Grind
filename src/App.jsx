@@ -14,14 +14,15 @@ import GoalFormModal from './components/GoalFormModal.jsx'
 import ToastContainer from './components/ToastContainer.jsx'
 import DeloadModal from './components/DeloadModal.jsx'
 import CelebrationModal from './components/CelebrationModal.jsx'
+import { IconToday, IconProgress, IconHabits, IconCoach, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler } from './services/notifications.js'
 
 const TABS = [
-  { id: 'hoje', key: 'tabHoje', icon: '🔥' },
-  { id: 'stats', key: 'tabStats', icon: '📊' },
-  { id: 'habits', key: 'tabHabits', icon: '🗂️' },
-  { id: 'coach', key: 'tabCoach', icon: '🧠' },
-  { id: 'settings', key: 'tabSettings', icon: '⚙️' },
+  { id: 'hoje', key: 'tabHoje', Icon: IconToday },
+  { id: 'stats', key: 'tabStats', Icon: IconProgress },
+  { id: 'habits', key: 'tabHabits', Icon: IconHabits },
+  { id: 'coach', key: 'tabCoach', Icon: IconCoach },
+  { id: 'settings', key: 'tabSettings', Icon: IconSettings },
 ]
 
 function AmbientOrbs() {
@@ -100,77 +101,137 @@ export default function App() {
   }
 
   const openDetail = (id) => setDetailId(id)
+  const showNav = !detailId && !goalId
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative mx-auto min-h-dvh max-w-md bg-ink pb-24">
+      <div className="min-h-dvh bg-ink">
         <AmbientOrbs />
-        <div className="relative z-10">
-          <AnimatePresence>
-            {detailId ? (
-              <motion.div key="detail" className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]" initial={false}>
-                <HabitDetail
-                  habitId={detailId}
-                  onClose={() => setDetailId(null)}
-                  onEdit={(h) => setModal({ open: true, initial: h })}
-                />
-              </motion.div>
-            ) : goalId ? (
-              <motion.div key="goal" className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]" initial={false}>
-                <GoalDetail
-                  goalId={goalId}
-                  onClose={() => setGoalId(null)}
-                  onEdit={(g) => setGoalModal({ open: true, initial: g })}
-                />
-              </motion.div>
-            ) : (
-              <motion.div key={tab} className="min-h-dvh" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={tab}
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    {tab === 'hoje' && <Dashboard onOpenHabit={(id) => (id == null ? setModal({ open: true, initial: null }) : openDetail(id))} onOpenGoal={(id) => setGoalId(id)} onAddGoal={() => setGoalModal({ open: true, initial: null })} />}
-                    {tab === 'stats' && <Stats />}
-                    {tab === 'habits' && <Habits onAdd={() => setModal({ open: true, initial: null })} onAddGoal={() => setGoalModal({ open: true, initial: null })} onOpenGoal={(id) => setGoalId(id)} />}
-                    {tab === 'coach' && <Coach />}
-                    {tab === 'settings' && <Settings />}
-                  </motion.div>
-                </AnimatePresence>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
 
-      {!detailId && !goalId && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-line bg-panel/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
-          <div className="grid grid-cols-5">
-            {TABS.map((tabs) => (
-              <button
-                key={tabs.id}
-                onClick={() => setTab(tabs.id)}
-                className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
-                  tab === tabs.id ? 'text-brand-300' : 'text-zinc-600'
-                }`}
-              >
-                {tab === tabs.id && (
-                  <motion.span
-                    layoutId="tab-pill"
-                    className="absolute inset-0 rounded-xl bg-brand-400/15"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  />
-                )}
-                <span className="relative text-lg leading-none">{tabs.icon}</span>
-                <span className="relative">{t(`app.${tabs.key}`)}</span>
-              </button>
-            ))}
+        {/* Desktop sidebar */}
+        <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-ink/90 backdrop-blur md:flex lg:w-64">
+          <div className="flex h-16 items-center px-6">
+            <span className="font-display text-[15px] font-extrabold tracking-[0.28em] text-zinc-100">{t('app.name')}</span>
           </div>
-        </nav>
-      )}
+          <nav className="flex flex-1 flex-col gap-1 px-3 py-2">
+            {TABS.map((tabs) => {
+              const active = tab === tabs.id
+              return (
+                <button
+                  key={tabs.id}
+                  onClick={() => setTab(tabs.id)}
+                  className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                    active ? 'text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-active"
+                      className="absolute inset-0 rounded-xl bg-zinc-100/[0.06] ring-1 ring-white/5"
+                      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <tabs.Icon className="relative h-5 w-5 shrink-0" />
+                  <span className="relative">{t(`app.${tabs.key}`)}</span>
+                </button>
+              )
+            })}
+          </nav>
+          <div className="border-t border-line px-6 py-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Quiet surface. Serious system.</p>
+          </div>
+        </aside>
+
+        {/* Main */}
+        <main className="md:pl-60 lg:pl-64">
+          <div className="mx-auto min-h-dvh w-full max-w-md pb-24 md:max-w-2xl md:pb-16">
+            <AnimatePresence>
+              {detailId ? (
+                <motion.div
+                  key="detail"
+                  className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]"
+                  initial={false}
+                >
+                  <HabitDetail
+                    habitId={detailId}
+                    onClose={() => setDetailId(null)}
+                    onEdit={(h) => setModal({ open: true, initial: h })}
+                  />
+                </motion.div>
+              ) : goalId ? (
+                <motion.div
+                  key="goal"
+                  className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]"
+                  initial={false}
+                >
+                  <GoalDetail
+                    goalId={goalId}
+                    onClose={() => setGoalId(null)}
+                    onEdit={(g) => setGoalModal({ open: true, initial: g })}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div key={tab} className="min-h-dvh" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={tab}
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      {tab === 'hoje' && (
+                        <Dashboard
+                          onOpenHabit={(id) => (id == null ? setModal({ open: true, initial: null }) : openDetail(id))}
+                          onOpenGoal={(id) => setGoalId(id)}
+                          onAddGoal={() => setGoalModal({ open: true, initial: null })}
+                        />
+                      )}
+                      {tab === 'stats' && <Stats />}
+                      {tab === 'habits' && (
+                        <Habits
+                          onAdd={() => setModal({ open: true, initial: null })}
+                          onAddGoal={() => setGoalModal({ open: true, initial: null })}
+                          onOpenGoal={(id) => setGoalId(id)}
+                        />
+                      )}
+                      {tab === 'coach' && <Coach />}
+                      {tab === 'settings' && <Settings />}
+                    </motion.div>
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </main>
+
+        {/* Mobile bottom nav */}
+        {showNav && (
+          <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-line bg-panel/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
+            <div className="grid grid-cols-5">
+              {TABS.map((tabs) => (
+                <button
+                  key={tabs.id}
+                  onClick={() => setTab(tabs.id)}
+                  className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
+                    tab === tabs.id ? 'text-brand-300' : 'text-zinc-600'
+                  }`}
+                >
+                  {tab === tabs.id && (
+                    <motion.span
+                      layoutId="tab-pill"
+                      className="absolute inset-0 rounded-xl bg-brand-400/15"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <tabs.Icon className="relative h-5 w-5" />
+                  <span className="relative">{t(`app.${tabs.key}`)}</span>
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
+      </div>
 
       <HabitModal
         open={modal.open}
@@ -225,11 +286,7 @@ export default function App() {
         }}
       />
 
-      <DeloadModal
-        pending={pendingDeload}
-        onAccept={acceptDeload}
-        onDecline={declineDeload}
-      />
+      <DeloadModal pending={pendingDeload} onAccept={acceptDeload} onDecline={declineDeload} />
 
       <CelebrationModal celebration={celebration} onClose={dismissCelebration} />
 

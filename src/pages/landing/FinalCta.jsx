@@ -22,7 +22,7 @@ export default function FinalCta() {
         </Reveal>
         <Reveal delay={0.15}>
           <p className="mx-auto mt-8 max-w-md text-lg leading-relaxed text-zinc-400">
-            No setup lectures. Pick what matters, set your first habit, and let the system do the rest.
+            Commit to one standard. Meet it. Let the system respond to what you actually did.
           </p>
         </Reveal>
         <Reveal delay={0.25}>

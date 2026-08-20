@@ -9,6 +9,7 @@ import { fmtShort } from '../logic/dates.js'
 import { computeStreaks, isStreakAtRisk } from '../logic/streaks.js'
 import { getOverloadNudge } from '../logic/progressive.js'
 import { weekProgress } from '../logic/stats.js'
+import { habitState } from '../logic/state.js'
 
 export default function HabitDetail({ habitId, onClose, onEdit }) {
   const reduce = useReducedMotion()
@@ -25,6 +26,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
   const map = entries[habitId] || {}
   const entry = map[today]
+  const state = habitState(habit, entry, adjustments, today)
   const streaks = useMemo(() => (habit ? computeStreaks(habit, map, today) : { current: 0, best: 0 }), [habit, map, today])
   const week = useMemo(() => (habit ? weekProgress(habit, map, today) : { done: 0, required: 7, pct: 0 }), [habit, map, today])
   const atRisk = useMemo(() => (habit ? isStreakAtRisk(habit, map, today) : false), [habit, map, today])
@@ -79,6 +81,18 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       : `${t('detail.goal')} ${habit.meta_atual}${habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''}`
 
   const isOnetime = habit.tipo === 'onetime'
+  const met = state === 'met' || state === 'above_standard' || state === 'standard_raised'
+  const valueTone = state === 'below_standard' ? 'text-gold' : met ? 'text-emerald-400' : 'text-muted'
+  const stateInfo = (() => {
+    switch (state) {
+      case 'below_standard': return { text: t('detail.stateBelow'), tone: 'text-gold', action: t('detail.belowAction') }
+      case 'above_standard': return { text: t('detail.stateAbove'), tone: 'text-emerald-400' }
+      case 'standard_raised': return { text: t('detail.stateRaised'), tone: 'text-brand-200' }
+      case 'recovery': return { text: t('detail.stateRecovery'), tone: 'text-zinc-500' }
+      case 'met': return { text: t('detail.stateMet'), tone: 'text-emerald-400' }
+      default: return null
+    }
+  })()
 
   return (
     <motion.div
@@ -86,7 +100,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       animate={{ opacity: 1, x: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, x: 60 }}
       transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-      className="min-h-full px-4 pt-5 pb-8"
+      className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8"
     >
       <div className="flex items-center justify-between">
         <button className="btn-ghost !px-3" onClick={onClose}>
@@ -181,10 +195,16 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
         <div className="card mt-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold">{t('detail.today')}</span>
-            <span className={`text-sm font-extrabold tabular-nums ${isDone ? 'text-emerald-400' : 'text-muted'}`}>
+            <span className={`text-sm font-extrabold tabular-nums ${valueTone}`}>
               {currentValue} / {habit.meta_atual} {habit.unidade || (habit.tipo === 'duracao' ? 'min' : '')}
             </span>
           </div>
+          {stateInfo && (
+            <div className="mt-1.5">
+              <p className={`text-xs font-bold ${stateInfo.tone}`}>{stateInfo.text}</p>
+              {stateInfo.action && <p className="mt-0.5 text-xs text-zinc-500">{stateInfo.action}</p>}
+            </div>
+          )}
           <div className="mt-4 flex items-center gap-3">
             <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(-1)}>−</button>
             <input

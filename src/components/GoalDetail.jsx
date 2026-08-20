@@ -55,7 +55,7 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
       animate={{ opacity: 1, x: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, x: 60 }}
       transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-      className="min-h-full px-4 pt-5 pb-8"
+      className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8"
     >
       <div className="flex items-center justify-between">
         <button className="btn-ghost !px-3" onClick={onClose}>

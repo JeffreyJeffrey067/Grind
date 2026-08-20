@@ -1,10 +1,10 @@
 export const PRIMARY_GOALS = [
   { id: 'strength', label: 'Get stronger', emoji: '💪', goal: { nome: 'Get stronger', icone: '💪', cor: '#a78bfa' } },
   { id: 'fitness', label: 'Improve fitness', emoji: '🏃', goal: { nome: 'Improve fitness', icone: '🏃', cor: '#34d399' } },
-  { id: 'study', label: 'Study better', emoji: '📖', goal: { nome: 'Study better', icone: '📖', cor: '#38bdf8' } },
+  { id: 'study', label: 'Study consistently', emoji: '📖', goal: { nome: 'Study consistently', icone: '📖', cor: '#38bdf8' } },
   { id: 'discipline', label: 'Build discipline', emoji: '🎯', goal: { nome: 'Build discipline', icone: '🎯', cor: '#facc15' } },
-  { id: 'consistency', label: 'Improve consistency', emoji: '📈', goal: { nome: 'Improve consistency', icone: '📈', cor: '#fb923c' } },
-  { id: 'personal', label: 'Personal goal', emoji: '🎯', custom: true },
+  { id: 'routine', label: 'Build a better routine', emoji: '📈', goal: { nome: 'Build a better routine', icone: '📈', cor: '#fb923c' } },
+  { id: 'personal', label: 'Custom', emoji: '🎯', custom: true },
 ]
 
 export const FOCUS_OPTIONS = [
@@ -48,10 +48,9 @@ export const FOCUS_OPTIONS = [
 
 export const MANTRAS = [
   'Do it anyway.',
-  'Consistency beats intensity.',
-  'One more day.',
-  'Keep moving.',
+  'Keep the promise.',
   'No zero days.',
+  'One more day.',
   'Discipline over mood.',
 ]
 

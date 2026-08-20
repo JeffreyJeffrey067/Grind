@@ -13,8 +13,11 @@ import { getOverloadNudge } from '../logic/progressive.js'
 import { weekProgress, dayProgress, dailyProgress } from '../logic/stats.js'
 import { categoryWeeklyTrend } from '../logic/categories.js'
 import { goalProgress, goalStatus, daysLeft } from '../logic/goals.js'
+import { habitState, dailyContract } from '../logic/state.js'
 import { CATEGORIAS } from '../db/db.js'
 import { useAuth } from '../store/auth.js'
+import InstallGuide from '../components/InstallGuide.jsx'
+import { isStandalone, detectPlatform, getInstallPromptDismissed, setInstallPromptDismissed } from '../logic/pwa.js'
 
 const CompletionChart = lazy(() => import('../components/CompletionChart.jsx'))
 
@@ -27,29 +30,24 @@ function greetingFor(today, greetings) {
   return greetings[dayOfYear % greetings.length]
 }
 
-function useIsNarrow() {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 380px)').matches)
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 380px)')
-    const onChange = (e) => setNarrow(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return narrow
-}
-
 export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
   const reduce = useReducedMotion()
-  const narrow = useIsNarrow()
   const { t, tList } = useT()
   const mantra = useAuth((s) => (s.preferences ? s.preferences.mantra : null))
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
   const goals = useStore((s) => s.goals)
   const milestones = useStore((s) => s.milestones)
+  const adjustments = useStore((s) => s.adjustments)
   const today = useStore((s) => s.today)
   const toggleToday = useStore((s) => s.toggleToday)
   const reminderTime = useSettings((s) => s.reminderTime)
+
+  const [standalone] = useState(() => isStandalone())
+  const [platform] = useState(() => detectPlatform())
+  const [installDismissed, setInstallDismissed] = useState(() => getInstallPromptDismissed())
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
+  const showInstall = !standalone && (platform === 'ios' || platform === 'android') && !installDismissed
 
   const active = habits.filter((h) => h.ativo)
   const greet = greetingFor(today, tList('dashboard.greeting'))
@@ -58,20 +56,25 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     () =>
       active.map((habit) => {
         const map = entries[habit.id] || {}
+        const entry = map[today]
         return {
           habit,
-          entry: map[today],
+          entry,
+          state: habitState(habit, entry, adjustments, today),
           streaks: computeStreaks(habit, map, today),
           week: weekProgress(habit, map, today),
-          day: dayProgress(habit, map[today]),
+          day: dayProgress(habit, entry),
           scheduled: isScheduledDay(habit, today),
           onetimeDue: isOneTimeDue(habit, today),
           atRisk: isStreakAtRisk(habit, map, today),
           nudge: getOverloadNudge(habit, map, today),
         }
       }),
-    [active, entries, today],
+    [active, entries, adjustments, today],
   )
+
+  const scheduled = useMemo(() => data.filter((d) => d.scheduled), [data])
+  const contract = useMemo(() => dailyContract(scheduled.map((d) => ({ state: d.state }))), [scheduled])
 
   const goalRows = useMemo(
     () =>
@@ -87,7 +90,6 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
   )
 
   const onetimeDue = useMemo(() => data.filter((d) => d.onetimeDue), [data])
-
   const atRisk = useMemo(() => data.filter((d) => d.atRisk), [data])
   const nudgeHabits = useMemo(() => data.filter((d) => d.nudge), [data])
 
@@ -114,14 +116,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     [catNames, active, entries, today],
   )
 
-  const scheduledCount = data.filter((d) => d.scheduled).length
-  const doneToday = data.filter(
-    (d) => d.scheduled && d.entry && (d.entry.completo || (d.entry.valor ?? 0) >= d.habit.meta_atual),
-  ).length
-  const remaining = scheduledCount - doneToday
-
   const overall = useMemo(() => dailyProgress(active, entries, today), [active, entries, today])
-
   const bestStreak = useMemo(() => data.reduce((m, d) => Math.max(m, d.streaks.current), 0), [data])
 
   const fullDays = useMemo(() => {
@@ -149,6 +144,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
   const groups = useMemo(() => {
     const map = new Map()
     for (const d of data) {
+      if (isOneTime(d.habit)) continue
       const cat = (d.habit.categoria || 'Geral').trim() || 'Geral'
       if (!map.has(cat)) map.set(cat, [])
       map.get(cat).push(d)
@@ -165,10 +161,10 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     return () => clearInterval(id)
   }, [])
   const showReminder = useMemo(() => {
-    if (bannerDismissed || remaining <= 0) return false
+    if (bannerDismissed || contract.remaining <= 0) return false
     const [h, m] = (reminderTime || '20:00').split(':').map(Number)
     return now.getHours() * 60 + now.getMinutes() >= h * 60 + m
-  }, [bannerDismissed, remaining, reminderTime, now])
+  }, [bannerDismissed, contract.remaining, reminderTime, now])
 
   return (
     <div className="px-5 pt-7 pb-8">
@@ -178,8 +174,151 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
         {mantra && <p className="mt-3 text-[11px] font-semibold tracking-wide text-zinc-600">“{mantra}”</p>}
       </motion.div>
 
+      {showInstall && (
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-5 flex items-center gap-3 rounded-2xl border border-line bg-panel/40 px-4 py-3"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">{t('install.bannerTitle')}</p>
+            <p className="text-xs text-muted">{t('install.bannerSub')}</p>
+          </div>
+          <button
+            onClick={() => setShowInstallGuide(true)}
+            className="shrink-0 text-xs font-bold text-brand-300 hover:text-brand-200"
+          >
+            {t('install.showMe')}
+          </button>
+          <button
+            onClick={() => {
+              setInstallDismissed(true)
+              setInstallPromptDismissed(true)
+            }}
+            aria-label={t('install.notNow')}
+            className="tap -m-1 shrink-0 rounded-full p-1.5 text-zinc-500 hover:text-zinc-200"
+          >
+            ✕
+          </button>
+        </motion.div>
+      )}
+
+      {/* TODAY — the daily contract, dominant */}
+      {contract.total > 0 && (
+        <motion.section
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="mt-6 rounded-3xl border border-line bg-panel/40 px-5 py-4"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-zinc-500">{t('dashboard.todayLabel')}</p>
+              <p className="mt-2 flex items-baseline gap-1.5 font-display font-extrabold leading-none">
+                <span className="text-4xl tabular-nums">{contract.met}</span>
+                <span className="text-xl text-zinc-600">/ {contract.total}</span>
+              </p>
+              <p className="mt-1.5 text-xs font-semibold text-muted">{t('dashboard.commitmentsMet')}</p>
+              {contract.below > 0 && (
+                <p className="mt-2 text-xs font-bold text-gold">{t('dashboard.belowStandardSummary', contract.below)}</p>
+              )}
+            </div>
+            <ProgressRing pct={overall} color={overall >= 100 ? '#34d399' : '#e4e4e7'} size={104} stroke={9}>
+              <div className="text-center">
+                <CountUp value={overall} className="font-display text-[26px] font-extrabold leading-none tabular-nums" />
+                <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.18em] text-zinc-500">%</p>
+              </div>
+            </ProgressRing>
+          </div>
+        </motion.section>
+      )}
+
+      {/* Due today (one-time commitments) */}
+      {onetimeDue.length > 0 && (
+        <div className="mt-6">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('dashboard.onetimeToday')}</span>
+          </div>
+          <div className="space-y-2">
+            <AnimatePresence mode="popLayout">
+              {onetimeDue.map((d) => (
+                <motion.div
+                  key={d.habit.id}
+                  layout
+                  initial={reduce ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                >
+                  <HabitRow
+                    habit={d.habit}
+                    entry={d.entry}
+                    pct={d.day}
+                    state={d.state}
+                    onOpen={() => onOpenHabit(d.habit.id)}
+                    onToggle={toggleToday}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      )}
+
+      {/* Primary actions — the recurring behaviours */}
+      <div className="mt-6 space-y-6">
+        <AnimatePresence>
+          {groups.map((group) => (
+            <div key={group.cat}>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{group.cat}</span>
+                {(() => {
+                  const scheduled = group.items.filter((d) => d.scheduled)
+                  const done = scheduled.filter((d) => d.entry && (d.entry.completo || (d.entry.valor ?? 0) >= d.habit.meta_atual)).length
+                  return scheduled.length > 0 ? (
+                    <span className="text-[11px] font-semibold text-zinc-600">
+                      {done}/{scheduled.length}
+                    </span>
+                  ) : null
+                })()}
+              </div>
+              <div className="space-y-2">
+                <AnimatePresence mode="popLayout">
+                  {group.items.map((d) => (
+                    <motion.div
+                      key={d.habit.id}
+                      layout
+                      initial={reduce ? false : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    >
+                      <HabitRow
+                        habit={d.habit}
+                        entry={d.entry}
+                        pct={d.day}
+                        state={d.state}
+                        atRisk={d.atRisk}
+                        nudge={d.nudge}
+                        onOpen={() => onOpenHabit(d.habit.id)}
+                        onToggle={toggleToday}
+                      />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            </div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {active.length === 0 && (
+        <div className="mt-4">
+          <EmptyState variant={0} onAction={() => onOpenHabit(null)} />
+        </div>
+      )}
+
+      {/* Secondary — interventions */}
       {(atRisk.length > 0 || nudgeHabits.length > 0) && (
-        <div className="mt-5 space-y-2">
+        <div className="mt-8 space-y-2">
           {atRisk.length > 0 && (
             <button className="card flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left" onClick={() => onOpenHabit(atRisk[0].habit.id)}>
               <span className="text-base">🔥</span>
@@ -197,93 +336,9 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
         </div>
       )}
 
-      {active.length > 0 && scheduledCount > 0 && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <SummaryCell label={t('dashboard.completed')} value={`${doneToday} / ${scheduledCount}`} accent={doneToday === scheduledCount} />
-          <SummaryCell label={t('dashboard.progress')} value={`${overall}%`} accent={overall >= 100} />
-          <SummaryCell label={t('dashboard.remainingLabel')} value={`${remaining}`} accent={remaining === 0} />
-        </div>
-      )}
-
-      {active.length > 0 && (
-        <>
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className={`mt-5 flex items-center justify-center ${narrow ? 'gap-3' : 'gap-4'}`}
-          >
-            <div className={`${narrow ? 'w-[76px]' : 'w-[86px]'} text-right`}>
-              <p className="flex items-center justify-end gap-1 font-display text-3xl font-extrabold tabular-nums leading-none">
-                <span className="text-lg text-gold">⚡</span>
-                <CountUp value={bestStreak} />
-              </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">{t('dashboard.streak')}</p>
-            </div>
-
-            <div className="flex min-w-0 flex-col items-center">
-              <ProgressRing pct={overall} color={overall >= 100 ? '#34d399' : '#a78bfa'} size={narrow ? 140 : 148} stroke={11}>
-                <div className="text-center">
-                  <CountUp
-                    value={overall}
-                    className={`font-display text-[40px] font-extrabold leading-none tabular-nums ${
-                      overall >= 100 ? 'text-emerald-400 text-glow-success' : 'text-glow-brand'
-                    }`}
-                  />
-                  <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-muted">{t('dashboard.dailyProgress')}</p>
-                </div>
-              </ProgressRing>
-            </div>
-
-            <div className={`${narrow ? 'w-[76px]' : 'w-[86px]'}`}>
-              <p className="font-display text-3xl font-extrabold tabular-nums leading-none">
-                <CountUp value={fullDays} />
-              </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">{t('dashboard.fullDays')}</p>
-            </div>
-          </motion.div>
-
-          <Suspense fallback={<div className="mt-6 h-40" />}>
-            <CompletionChart habits={active} entries={entries} today={today} />
-          </Suspense>
-        </>
-      )}
-
-      {catRows.length > 0 && (
-        <div className="mt-6">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('categories.title')}</span>
-          </div>
-          <div className="card divide-y divide-line/60 px-3.5 py-1">
-            {catRows.map((c) => {
-              const up = c.delta !== null && c.delta > 0
-              const down = c.delta !== null && c.delta < 0
-              return (
-                <div key={c.name} className="flex items-center gap-3 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-xs font-bold text-zinc-300">{c.name}</span>
-                  <span className="text-sm font-extrabold tabular-nums text-zinc-100">{c.pct}%</span>
-                  <span
-                    className={`w-16 shrink-0 text-right text-[10px] font-bold tabular-nums ${
-                      up ? 'text-emerald-400' : down ? 'text-rose-400' : 'text-muted'
-                    }`}
-                  >
-                    {c.delta === null
-                      ? t('categories.none')
-                      : up
-                        ? t('categories.up', c.delta)
-                        : down
-                          ? t('categories.down', -c.delta)
-                          : t('categories.flat')}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
+      {/* Goals — the command centre */}
       {goalRows.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-8">
           <div className="mb-2 flex items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('dashboard.goals')}</span>
             <button type="button" onClick={onAddGoal} className="tap text-[11px] font-bold text-brand-300 hover:text-brand-200">
@@ -336,31 +391,60 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
         </div>
       )}
 
-      {onetimeDue.length > 0 && (
-        <div className="mt-6">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('dashboard.onetimeToday')}</span>
+      {/* Evidence — demoted streak + full days */}
+      {active.length > 0 && (
+        <div className="mt-8 flex items-center justify-center gap-10 text-center">
+          <div>
+            <p className="font-display text-2xl font-bold tabular-nums leading-none">
+              <CountUp value={bestStreak} />
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">{t('dashboard.streak')}</p>
           </div>
-          <div className="space-y-2">
-            <AnimatePresence mode="popLayout">
-              {onetimeDue.map((d) => (
-                <motion.div
-                  key={d.habit.id}
-                  layout
-                  initial={reduce ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                >
-                  <HabitRow
-                    habit={d.habit}
-                    entry={d.entry}
-                    pct={d.day}
-                    onOpen={() => onOpenHabit(d.habit.id)}
-                    onToggle={toggleToday}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
+          <span className="h-8 w-px bg-line" aria-hidden />
+          <div>
+            <p className="font-display text-2xl font-bold tabular-nums leading-none">
+              <CountUp value={fullDays} />
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">{t('dashboard.fullDays')}</p>
+          </div>
+        </div>
+      )}
+
+      {active.length > 0 && (
+        <Suspense fallback={<div className="mt-8 h-40" />}>
+          <CompletionChart habits={active} entries={entries} today={today} />
+        </Suspense>
+      )}
+
+      {catRows.length > 0 && (
+        <div className="mt-8">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('categories.title')}</span>
+          </div>
+          <div className="card divide-y divide-line/60 px-3.5 py-1">
+            {catRows.map((c) => {
+              const up = c.delta !== null && c.delta > 0
+              const down = c.delta !== null && c.delta < 0
+              return (
+                <div key={c.name} className="flex items-center gap-3 py-2.5">
+                  <span className="min-w-0 flex-1 truncate text-xs font-bold text-zinc-300">{c.name}</span>
+                  <span className="text-sm font-extrabold tabular-nums text-zinc-100">{c.pct}%</span>
+                  <span
+                    className={`w-16 shrink-0 text-right text-[10px] font-bold tabular-nums ${
+                      up ? 'text-emerald-400' : down ? 'text-rose-400' : 'text-muted'
+                    }`}
+                  >
+                    {c.delta === null
+                      ? t('categories.none')
+                      : up
+                        ? t('categories.up', c.delta)
+                        : down
+                          ? t('categories.down', -c.delta)
+                          : t('categories.flat')}
+                  </span>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
@@ -371,7 +455,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12 }}
-            className="mt-5 flex items-start justify-between gap-3 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3"
+            className="mt-6 flex items-start justify-between gap-3 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3"
           >
             <p className="text-sm font-semibold text-gold">⏰ {t('dashboard.reminderMsg')}</p>
             <button
@@ -385,66 +469,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
         )}
       </AnimatePresence>
 
-      <div className="mt-6 space-y-6">
-        <AnimatePresence>
-          {groups.map((group) => (
-            <div key={group.cat}>
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{group.cat}</span>
-                {(() => {
-                  const scheduled = group.items.filter((d) => d.scheduled)
-                  const done = scheduled.filter(
-                    (d) => d.entry && (d.entry.completo || (d.entry.valor ?? 0) >= d.habit.meta_atual),
-                  ).length
-                  return scheduled.length > 0 ? (
-                    <span className="text-[11px] font-semibold text-zinc-600">
-                      {done}/{scheduled.length}
-                    </span>
-                  ) : null
-                })()}
-              </div>
-              <div className="space-y-2">
-                <AnimatePresence mode="popLayout">
-                  {group.items.map((d) => (
-                    <motion.div
-                      key={d.habit.id}
-                      layout
-                      initial={reduce ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                    >
-                      <HabitRow
-                        habit={d.habit}
-                        entry={d.entry}
-                        pct={d.day}
-                        atRisk={d.atRisk}
-                        nudge={d.nudge}
-                        onOpen={() => onOpenHabit(d.habit.id)}
-                        onToggle={toggleToday}
-                      />
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
-            </div>
-          ))}
-        </AnimatePresence>
-      </div>
-
-      {active.length === 0 && (
-        <div className="mt-4">
-          <EmptyState variant={0} onAction={() => onOpenHabit(null)} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function SummaryCell({ label, value, accent }) {
-  return (
-    <div className="card !p-2.5 text-center">
-      <p className="text-[9px] font-bold uppercase tracking-widest text-muted">{label}</p>
-      <p className={`mt-0.5 text-sm font-extrabold tabular-nums ${accent ? 'text-emerald-400' : 'text-zinc-200'}`}>{value}</p>
+      <InstallGuide open={showInstallGuide} onClose={() => setShowInstallGuide(false)} />
     </div>
   )
 }

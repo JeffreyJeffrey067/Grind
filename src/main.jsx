@@ -12,6 +12,8 @@ const Signup = lazy(() => import('./pages/auth/Signup.jsx'))
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword.jsx'))
 const UpdatePassword = lazy(() => import('./pages/auth/UpdatePassword.jsx'))
 const Onboarding = lazy(() => import('./pages/Onboarding.jsx'))
+const Privacy = lazy(() => import('./pages/legal/Privacy.jsx'))
+const Terms = lazy(() => import('./pages/legal/Terms.jsx'))
 const App = lazy(() => import('./App.jsx'))
 
 function LazyPage({ Component }) {
@@ -28,6 +30,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <AuthBootstrap />
       <Routes>
         <Route path="/" element={<LazyPage Component={Landing} />} />
+        <Route path="/privacy" element={<LazyPage Component={Privacy} />} />
+        <Route path="/terms" element={<LazyPage Component={Terms} />} />
         <Route
           path="/login"
           element={

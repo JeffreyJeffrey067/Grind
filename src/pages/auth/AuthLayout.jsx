@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { isConfigured } from '../../lib/supabase.js'
@@ -19,6 +20,10 @@ export function AuthError({ error }) {
 
 export default function AuthLayout({ title, subtitle, children }) {
   const reduce = useReducedMotion()
+
+  useEffect(() => {
+    document.title = `${title} — Grind`
+  }, [title])
 
   if (!isConfigured()) {
     return (

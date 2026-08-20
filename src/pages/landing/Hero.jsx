@@ -44,7 +44,7 @@ export default function Hero() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="text-[11px] font-bold uppercase tracking-[0.34em] text-zinc-500"
             >
-              Discipline, engineered
+              Standards over streaks
             </motion.p>
 
             <motion.h1

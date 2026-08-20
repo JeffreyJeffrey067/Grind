@@ -4,32 +4,66 @@ import Reveal from '../../components/ui/Reveal.jsx'
 
 const STEPS = [
   {
-    id: 'habit',
-    title: 'Habit',
+    id: 'goal',
+    title: 'Goal',
     num: '01',
-    desc: 'A single action you commit to — daily, weekly, or a one-time task. Nothing more.',
-    stat: 'One habit. One clear target.',
+    desc: 'One outcome you actually want to change. Not a wish — a target you can be held to.',
+    stat: 'What you are changing.',
   },
   {
-    id: 'progress',
-    title: 'Progress',
+    id: 'standard',
+    title: 'Standard',
     num: '02',
-    desc: 'Log it. Every rep, minute, or box checked becomes data instead of a vague memory.',
-    stat: 'Every day recorded automatically.',
+    desc: 'A precise daily requirement that defines what "done" means. No rounding, no vibes.',
+    stat: 'The line you hold.',
   },
   {
-    id: 'consistency',
-    title: 'Consistency',
+    id: 'action',
+    title: 'Action',
     num: '03',
-    desc: 'Streaks and completion rates show the truth about your week — not your intentions.',
-    stat: 'Streaks that survive the hard days.',
+    desc: 'You execute. A rep, a minute, a page — logged the moment it happens.',
+    stat: 'The work, recorded.',
   },
   {
-    id: 'overload',
-    title: 'Progressive overload',
+    id: 'evidence',
+    title: 'Evidence',
     num: '04',
-    desc: 'Grind raises your target as you improve and eases it when you are overloaded. The bar always fits you.',
-    stat: 'The bar always fits you.',
+    desc: 'Every entry becomes a record. Nothing is guessed, padded or celebrated ahead of the facts.',
+    stat: 'What you actually produced.',
+  },
+  {
+    id: 'response',
+    title: 'Response',
+    num: '05',
+    desc: 'Grind evaluates the evidence and changes the next demand. The system answers back.',
+    stat: 'Cause, then effect.',
+  },
+]
+
+const RESPONSES = [
+  {
+    label: 'Standard met',
+    tone: 'text-emerald-400',
+    border: 'border-emerald-400/20 bg-emerald-400/[0.04]',
+    text: 'Held. The demand stays — or steps up once consistency proves it.',
+  },
+  {
+    label: 'Above standard',
+    tone: 'text-zinc-100',
+    border: 'border-line bg-panel/60',
+    text: 'Capacity shown. Progression is earned, never gifted.',
+  },
+  {
+    label: 'Below standard',
+    tone: 'text-gold',
+    border: 'border-gold/25 bg-gold/[0.04]',
+    text: 'Not hidden. The gap is recorded and the repair is made explicit.',
+  },
+  {
+    label: 'Recovery',
+    tone: 'text-zinc-400',
+    border: 'border-line bg-panel/60',
+    text: 'Demand is reduced on purpose. Protect capacity, then return.',
   },
 ]
 
@@ -44,15 +78,16 @@ export default function System() {
         <Reveal className="max-w-2xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.34em] text-zinc-600">02 — The system</p>
           <h2 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-tight text-zinc-50 sm:text-6xl">
-            A loop, not a to-do list.
+            A loop, not a list.
           </h2>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-400">
-            The Grind engine turns intentions into a repeatable loop. Four steps, one direction.
+            Grind turns an intention into a contract. Five steps, one direction — and the last step always changes the
+            next one.
           </p>
         </Reveal>
 
         <div className="mt-14">
-          <div className="relative grid gap-3 sm:grid-cols-4 sm:gap-2">
+          <div className="grid gap-3 sm:grid-cols-5 sm:gap-2">
             {STEPS.map((s, i) => {
               const selected = i === active
               const done = i < active
@@ -61,44 +96,30 @@ export default function System() {
                   key={s.id}
                   onClick={() => setActive(i)}
                   aria-pressed={selected}
-                  className={`group relative flex items-center gap-4 rounded-2xl border p-5 text-left transition-all duration-300 sm:flex-col sm:items-start sm:gap-5 sm:p-6 ${
-                    selected
-                      ? 'border-brand-400/40 bg-brand-400/[0.06]'
-                      : 'border-line bg-panel/60 hover:border-zinc-600'
+                  className={`group relative flex items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-300 sm:flex-col sm:items-start sm:gap-4 sm:p-5 ${
+                    selected ? 'border-zinc-500/50 bg-zinc-100/[0.03]' : 'border-line bg-panel/60 hover:border-zinc-600'
                   }`}
                 >
                   {selected && (
                     <motion.span
                       layoutId="system-active"
-                      className="absolute inset-0 rounded-2xl ring-1 ring-brand-400/30"
+                      className="absolute inset-0 rounded-2xl ring-1 ring-zinc-400/30"
                       transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 }}
                     />
                   )}
-                  <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-panel2 font-display text-sm font-bold text-zinc-400">
+                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-panel2 font-display text-xs font-bold text-zinc-400">
                     {done ? '✓' : s.num}
                   </span>
                   <span className="relative">
-                    <span className={`block text-sm font-bold ${selected ? 'text-brand-200' : 'text-zinc-200'}`}>
-                      {s.title}
-                    </span>
-                    <span className="mt-1 hidden text-xs leading-relaxed text-zinc-500 sm:block">
-                      {s.stat}
-                    </span>
+                    <span className={`block text-sm font-bold ${selected ? 'text-zinc-50' : 'text-zinc-200'}`}>{s.title}</span>
+                    <span className="mt-1 hidden text-xs leading-relaxed text-zinc-500 sm:block">{s.stat}</span>
                   </span>
-                  {i < STEPS.length - 1 && (
-                    <span
-                      className="absolute right-2 top-1/2 hidden -translate-y-1/2 text-lg text-zinc-700 sm:block"
-                      aria-hidden
-                    >
-                      →
-                    </span>
-                  )}
                 </button>
               )
             })}
           </div>
 
-          <div className="mt-5 min-h-[110px]">
+          <div className="mt-5 min-h-[104px]">
             <AnimatePresence mode="wait">
               <motion.div
                 key={step.id}
@@ -111,6 +132,15 @@ export default function System() {
                 <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">{step.desc}</p>
               </motion.div>
             </AnimatePresence>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-4">
+            {RESPONSES.map((r) => (
+              <div key={r.label} className={`rounded-2xl border p-5 ${r.border}`}>
+                <p className={`text-[11px] font-bold uppercase tracking-widest ${r.tone}`}>{r.label}</p>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-500">{r.text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

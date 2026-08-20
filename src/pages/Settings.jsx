@@ -9,6 +9,7 @@ import { useAuth } from '../store/auth.js'
 import { isSupported, getPermission, requestPermission, runCheck } from '../services/notifications.js'
 import { syncWithCloud, getLastSyncAt } from '../services/sync.js'
 import { MANTRAS } from '../logic/onboarding.js'
+import InstallGuide from '../components/InstallGuide.jsx'
 
 export default function Settings() {
   const reduce = useReducedMotion()
@@ -37,6 +38,7 @@ export default function Settings() {
   const [mantraInput, setMantraInput] = useState(preferences?.mantra || '')
   const [profileMsg, setProfileMsg] = useState(null)
   const [syncState, setSyncState] = useState({ syncing: false, last: null, ok: null })
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
 
   async function onSaveProfile() {
     setProfileMsg(null)
@@ -231,6 +233,14 @@ export default function Settings() {
       </div>
 
       <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('install.settingsTitle')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('install.settingsSub')}</p>
+        <button className="btn-ghost mt-3 w-full" onClick={() => setShowInstallGuide(true)}>
+          {t('install.showMe')}
+        </button>
+      </div>
+
+      <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">Session</span>
         <button className="btn-outline-brand mt-3 w-full text-rose-300" onClick={onLogout}>
           Log out
@@ -353,6 +363,8 @@ export default function Settings() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <InstallGuide open={showInstallGuide} onClose={() => setShowInstallGuide(false)} />
     </div>
   )
 }
