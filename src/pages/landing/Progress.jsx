@@ -28,6 +28,9 @@ export default function Progress() {
               Grind tracks daily progress, streaks, volume and goals — and slowly pushes your target up as you prove
               you can handle it. Nothing is guessed; everything is derived from what you actually did.
             </p>
+            <p className="mt-4 font-display text-sm font-bold tracking-wide text-brand-300">
+              Stop collecting streaks. Start building evidence.
+            </p>
 
             <div className="mt-10 grid grid-cols-3 gap-3">
               <div className="rounded-2xl border border-line bg-panel p-4">

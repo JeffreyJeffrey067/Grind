@@ -27,7 +27,7 @@ export default function Problem() {
                 </span>
                 <div>
                   <p className="text-base font-semibold text-zinc-200">18 min of 30</p>
-                  <p className="text-sm font-bold text-emerald-400">Completed. Great job.</p>
+                  <p className="text-sm font-bold text-emerald-400">Checked. Celebrated anyway.</p>
                 </div>
               </div>
               <p className="mt-5 text-sm leading-relaxed text-zinc-500">

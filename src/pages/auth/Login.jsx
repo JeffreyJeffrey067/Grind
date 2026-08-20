@@ -22,7 +22,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Log in" subtitle="Welcome back. Pick up where you left off.">
+    <AuthLayout title="Log in" subtitle="The record is still there. Get back to work.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-zinc-400">

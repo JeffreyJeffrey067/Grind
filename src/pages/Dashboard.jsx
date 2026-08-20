@@ -166,6 +166,16 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     return now.getHours() * 60 + now.getMinutes() >= h * 60 + m
   }, [bannerDismissed, contract.remaining, reminderTime, now])
 
+  // Daily briefing — the product watching the user's execution.
+  const briefing = useMemo(() => {
+    if (contract.total === 0) return null
+    if (contract.remaining === 0) return { text: t('dashboard.briefingClosed'), tone: 'text-emerald-400' }
+    if (atRisk.length > 0) return { text: t('dashboard.briefingAtRisk'), tone: 'text-gold' }
+    if (contract.below > 0) return { text: t('dashboard.briefingBelow'), tone: 'text-gold' }
+    if (contract.remaining === 1) return { text: t('dashboard.briefingOneLeft'), tone: 'text-zinc-400' }
+    return { text: t('dashboard.briefingPartial', contract.remaining), tone: 'text-zinc-400' }
+  }, [contract, atRisk, t])
+
   return (
     <div className="px-5 pt-7 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -218,9 +228,8 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
                 <span className="text-4xl tabular-nums">{contract.met}</span>
                 <span className="text-xl text-zinc-600">/ {contract.total}</span>
               </p>
-              <p className="mt-1.5 text-xs font-semibold text-muted">{t('dashboard.commitmentsMet')}</p>
-              {contract.below > 0 && (
-                <p className="mt-2 text-xs font-bold text-gold">{t('dashboard.belowStandardSummary', contract.below)}</p>
+              {briefing && (
+                <p className={`mt-1.5 text-xs font-bold ${briefing.tone}`}>{briefing.text}</p>
               )}
             </div>
             <ProgressRing pct={overall} color={overall >= 100 ? '#34d399' : '#e4e4e7'} size={104} stroke={9}>

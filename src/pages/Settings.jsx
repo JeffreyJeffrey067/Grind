@@ -148,10 +148,10 @@ export default function Settings() {
       </motion.div>
 
       <div className="card mt-5">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Account</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.account')}</span>
 
         <label htmlFor="settings-name" className="mt-4 block text-xs font-semibold text-zinc-400">
-          Display name
+          {t('settings.displayName')}
         </label>
         <input
           id="settings-name"
@@ -162,13 +162,13 @@ export default function Settings() {
         />
 
         <label htmlFor="settings-mantra" className="mt-4 block text-xs font-semibold text-zinc-400">
-          Daily mantra
+          {t('settings.dailyMantra')}
         </label>
         <input
           id="settings-mantra"
           value={mantraInput}
           onChange={(e) => setMantraInput(e.target.value)}
-          placeholder="Something to remember…"
+          placeholder={t('settings.mantraPh')}
           className="mt-1.5 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
           style={{ colorScheme: 'dark' }}
         />
@@ -182,40 +182,40 @@ export default function Settings() {
                 mantraInput === m ? 'border-brand-400/50 bg-brand-400/15 text-brand-200' : 'border-line text-zinc-500'
               }`}
             >
-              {m}
+              {t('onboarding.mantraLabel', m)}
             </button>
           ))}
         </div>
 
         <button className="btn-brand mt-4 w-full" onClick={onSaveProfile} disabled={busy}>
-          Save
+          {t('settings.save')}
         </button>
         {profileMsg && (
           <p className={`mt-2 text-center text-xs font-bold ${profileMsg === 'saved' ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {profileMsg === 'saved' ? 'Saved.' : 'Could not save.'}
+            {profileMsg === 'saved' ? t('settings.saved') : t('settings.saveError')}
           </p>
         )}
 
         {user && (
           <div className="mt-4 rounded-xl bg-panel2 px-3 py-2.5 text-xs text-zinc-500">
             <span className="block truncate font-semibold text-zinc-300">{user.email}</span>
-            {localMode && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-gold">Local mode</span>}
+            {localMode && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-gold">{t('settings.localMode')}</span>}
           </div>
         )}
       </div>
 
       <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Sync</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.sync')}</span>
         <div className="mt-3 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">
               {syncState.ok === false
-                ? 'Sync failed'
+                ? t('settings.syncFailed')
                 : syncState.syncing
-                  ? 'Syncing…'
+                  ? t('settings.syncing')
                   : syncState.last
-                    ? 'Last synced'
-                    : 'Not synced yet'}
+                    ? t('settings.lastSynced')
+                    : t('settings.notSynced')}
             </p>
             {syncState.last && !syncState.syncing && (
               <p className="mt-0.5 text-[11px] text-zinc-600">
@@ -223,11 +223,11 @@ export default function Settings() {
               </p>
             )}
             {syncState.ok === false && (
-              <p className="mt-0.5 text-[11px] font-semibold text-rose-400">Check your connection.</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-rose-400">{t('settings.checkConnection')}</p>
             )}
           </div>
           <button className="btn-ghost shrink-0" onClick={onSyncNow} disabled={syncState.syncing}>
-            {syncState.syncing ? '…' : 'Sync now'}
+            {syncState.syncing ? '…' : t('settings.syncNow')}
           </button>
         </div>
       </div>
@@ -241,9 +241,9 @@ export default function Settings() {
       </div>
 
       <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">Session</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.session')}</span>
         <button className="btn-outline-brand mt-3 w-full text-rose-300" onClick={onLogout}>
-          Log out
+          {t('settings.logOut')}
         </button>
       </div>
 

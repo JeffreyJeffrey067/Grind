@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../store/auth.js'
 import { useStore } from '../store/useStore.js'
+import { useT, useLang } from '../i18n/index.js'
 import { syncWithCloud } from '../services/sync.js'
 import {
   PRIMARY_GOALS,
@@ -17,7 +18,7 @@ import Button from '../components/ui/Button.jsx'
 
 const DRAFT_KEY = 'grind.onboarding.draft'
 
-const STEPS = ['Welcome', 'Goal', 'Focus', 'Mantra', 'Commit']
+const STEPS = ['Language', 'Welcome', 'Goal', 'Focus', 'Mantra', 'Commit']
 
 function loadDraft() {
   try {
@@ -46,6 +47,8 @@ function clearDraft() {
 export default function Onboarding() {
   const reduce = useReducedMotion()
   const navigate = useNavigate()
+  const { t, lang } = useT()
+  const setLang = useLang((s) => s.setLang)
   const { user, profile, updateProfile, updatePreferences } = useAuth()
 
   const initial = useMemo(loadDraft, [])
@@ -85,7 +88,7 @@ export default function Onboarding() {
     try {
       const goalData = resolvePrimaryGoal({ id: goal, customTitle: customGoal })
       const habits = buildInitialHabits(focusIds)
-      const prefs = buildInitialPreferences({ preset: mantra || undefined, custom: customMantra })
+      const prefs = buildInitialPreferences({ preset: mantra || undefined, custom: customMantra }, lang)
 
       await updateProfile({
         display_name: profile?.display_name || user?.email?.split('@')[0] || 'Grinder',
@@ -106,7 +109,7 @@ export default function Onboarding() {
       navigate('/app', { replace: true })
     } catch (e) {
       console.error(e)
-      setError('Could not finish setup. Please try again.')
+      setError(t('onboarding.error'))
       setCommitting(false)
     }
   }
@@ -140,7 +143,7 @@ export default function Onboarding() {
           type="button"
           onClick={() => setStep((s) => Math.max(0, s - 1))}
           className={`text-xs font-semibold text-zinc-500 transition hover:text-zinc-200 ${step === 0 ? 'invisible' : ''}`}
-          aria-label="Back"
+          aria-label={t('onboarding.backAria')}
         >
           ←
         </button>
@@ -157,23 +160,54 @@ export default function Onboarding() {
           >
             {step === 0 && (
               <StepShell>
-                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">
-                  {profile?.display_name ? `Welcome, ${profile.display_name}` : 'Welcome'}
-                </p>
-                <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-zinc-50 sm:text-6xl">
-                  Let&rsquo;s establish
-                  <br />
-                  your standard.
+                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">GRIND</p>
+                <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-zinc-50 sm:text-5xl">
+                  {t('onboarding.langTitle')}
                 </h1>
-                <p className="mt-5 max-w-sm text-base leading-relaxed text-zinc-500">
-                  A few choices. One standard. Then the work begins.
-                </p>
+                <p className="mt-3 text-sm text-zinc-500">{t('onboarding.langSub')}</p>
+                <div className="mt-8 space-y-2.5">
+                  {[
+                    { id: 'pt', label: t('settings.portuguese') },
+                    { id: 'en', label: t('settings.english') },
+                  ].map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setLang(l.id)}
+                      aria-pressed={lang === l.id}
+                      className={`tap flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition ${
+                        lang === l.id
+                          ? 'border-brand-400/50 bg-brand-400/10'
+                          : 'border-line bg-panel/60 hover:border-zinc-600'
+                      }`}
+                    >
+                      <span className={`text-sm font-semibold ${lang === l.id ? 'text-brand-200' : 'text-zinc-300'}`}>
+                        {l.label}
+                      </span>
+                      {lang === l.id && <span className="text-sm font-bold text-brand-300">✓</span>}
+                    </button>
+                  ))}
+                </div>
               </StepShell>
             )}
 
             {step === 1 && (
               <StepShell>
-                <StepTitle n="1" title="What are you trying to change?" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">
+                  {profile?.display_name ? t('onboarding.welcomeName', profile.display_name) : t('onboarding.welcome')}
+                </p>
+                <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-zinc-50 sm:text-6xl">
+                  {t('onboarding.welcomeTitle')}
+                </h1>
+                <p className="mt-5 max-w-sm text-base leading-relaxed text-zinc-500">
+                  {t('onboarding.welcomeSub')}
+                </p>
+              </StepShell>
+            )}
+
+            {step === 2 && (
+              <StepShell>
+                <StepTitle n="1" title={t('onboarding.stepGoal')} />
                 <div className="mt-8 grid grid-cols-2 gap-2.5">
                   {PRIMARY_GOALS.map((g) => (
                     <button
@@ -189,7 +223,7 @@ export default function Onboarding() {
                     >
                       <span className="text-xl">{g.emoji}</span>
                       <span className={`text-sm font-semibold ${goal === g.id ? 'text-brand-200' : 'text-zinc-300'}`}>
-                        {g.label}
+                        {t(`onboarding.goalOptions.${g.id}`)}
                       </span>
                     </button>
                   ))}
@@ -197,13 +231,13 @@ export default function Onboarding() {
                 {goal === 'personal' && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3">
                     <label htmlFor="custom-goal" className="sr-only">
-                      Your goal
+                      {t('onboarding.goalLabel')}
                     </label>
                     <input
                       id="custom-goal"
                       value={customGoal}
                       onChange={(e) => setCustomGoal(e.target.value)}
-                      placeholder="Name your goal…"
+                      placeholder={t('onboarding.goalPh')}
                       className="w-full rounded-2xl border border-line bg-panel2 px-4 py-3.5 text-base text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-brand-400/70"
                       autoFocus
                     />
@@ -212,10 +246,10 @@ export default function Onboarding() {
               </StepShell>
             )}
 
-            {step === 2 && (
+            {step === 3 && (
               <StepShell>
-                <StepTitle n="2" title="What behaviours will get you there?" />
-                <p className="mt-3 text-sm text-zinc-500">Pick a few. Each one becomes a daily standard.</p>
+                <StepTitle n="2" title={t('onboarding.stepFocus')} />
+                <p className="mt-3 text-sm text-zinc-500">{t('onboarding.focusSub')}</p>
                 <div className="mt-7 grid grid-cols-2 gap-2.5">
                   {FOCUS_OPTIONS.map((f) => {
                     const on = focusIds.includes(f.id)
@@ -230,7 +264,7 @@ export default function Onboarding() {
                         }`}
                       >
                         <span className="text-xl">{f.emoji}</span>
-                        <span className={`text-sm font-semibold ${on ? 'text-brand-200' : 'text-zinc-300'}`}>{f.label}</span>
+                        <span className={`text-sm font-semibold ${on ? 'text-brand-200' : 'text-zinc-300'}`}>{t(`onboarding.focusOptions.${f.id}`)}</span>
                       </button>
                     )
                   })}
@@ -238,9 +272,9 @@ export default function Onboarding() {
               </StepShell>
             )}
 
-            {step === 3 && (
+            {step === 4 && (
               <StepShell>
-                <StepTitle n="3" title="What do you want to remember when resistance shows up?" />
+                <StepTitle n="3" title={t('onboarding.stepMantra')} />
                 <div className="mt-8 flex flex-wrap gap-2.5">
                   {MANTRAS.map((m) => (
                     <button
@@ -254,13 +288,13 @@ export default function Onboarding() {
                           : 'border-line bg-panel/60 text-zinc-400 hover:border-zinc-600'
                       }`}
                     >
-                      {m}
+                      {t('onboarding.mantraLabel', m)}
                     </button>
                   ))}
                 </div>
                 <div className="mt-5">
                   <label htmlFor="custom-mantra" className="mb-2 block text-xs font-semibold text-zinc-500">
-                    Or write your own
+                    {t('onboarding.mantraCustom')}
                   </label>
                   <input
                     id="custom-mantra"
@@ -269,41 +303,44 @@ export default function Onboarding() {
                       setCustomMantra(e.target.value)
                       if (e.target.value.trim()) setMantra('')
                     }}
-                    placeholder="Something only you would say…"
+                    placeholder={t('onboarding.mantraPh')}
                     className="w-full rounded-2xl border border-line bg-panel2 px-4 py-3.5 text-base text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-brand-400/70"
                   />
                 </div>
               </StepShell>
             )}
 
-            {step === 4 && (
+            {step === 5 && (
               <StepShell>
-                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">Your grind</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-600">{t('onboarding.commitLabel')}</p>
                 <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-zinc-50">
-                  Ready to commit?
+                  {t('onboarding.commitTitle')}
                 </h1>
+                <p className="mt-3 text-sm font-semibold text-zinc-500">{t('onboarding.commitSub')}</p>
 
                 <div className="mt-8 space-y-3">
-                  <SummaryRow label="Goal">
-                    {summary.goal ? summary.goal.nome : 'Not set yet'}
+                  <SummaryRow label={t('onboarding.summaryGoal')}>
+                    {summary.goal
+                      ? goal === 'personal'
+                        ? summary.goal.nome
+                        : t(`onboarding.goalOptions.${goal}`)
+                      : t('onboarding.notSet')}
                   </SummaryRow>
-                  <SummaryRow label="Focus">
-                    {summary.focus.length ? summary.focus.map((f) => f.label).join(' · ') : 'None'}
-                  </SummaryRow>
-                  <SummaryRow label="Standard">
+                  <SummaryRow label={t('onboarding.summaryFocus')}>
                     {summary.focus.length
-                      ? `${summary.focus.length} habit${summary.focus.length > 1 ? 's' : ''} · configured`
-                      : 'None'}
+                      ? summary.focus.map((f) => t(`onboarding.focusOptions.${f.id}`)).join(' · ')
+                      : t('onboarding.none')}
                   </SummaryRow>
-                  <SummaryRow label="Mantra">
-                    {summary.mantra ? `“${summary.mantra}”` : 'None'}
+                  <SummaryRow label={t('onboarding.summaryStandard')}>
+                    {summary.focus.length ? t('onboarding.standardsSet', summary.focus.length) : t('onboarding.none')}
+                  </SummaryRow>
+                  <SummaryRow label={t('onboarding.summaryMantra')}>
+                    {summary.mantra ? `“${t('onboarding.mantraLabel', summary.mantra)}”` : t('onboarding.none')}
                   </SummaryRow>
                 </div>
 
                 <p className="mt-6 text-sm leading-relaxed text-zinc-500">
-                  {summary.focus.length
-                    ? `${summary.focus.length} habit${summary.focus.length > 1 ? 's' : ''} will be set today. You can adjust anything later.`
-                    : 'You can add habits anytime from the app.'}
+                  {summary.focus.length ? t('onboarding.commitNote', summary.focus.length) : t('onboarding.addLater')}
                 </p>
 
                 {error && (
@@ -319,10 +356,10 @@ export default function Onboarding() {
 
       <footer className="relative z-10 mx-auto w-full max-w-xl px-6 pb-10">
         <Button onClick={next} size="lg" className="w-full tracking-wide" disabled={committing}>
-          {step === STEPS.length - 1 ? (committing ? 'SETTING UP…' : 'START GRINDING') : 'CONTINUE'}
+          {step === STEPS.length - 1 ? (committing ? t('onboarding.settingUp') : t('onboarding.start')) : t('onboarding.continue')}
         </Button>
         {step === STEPS.length - 1 && !committing && (
-          <p className="mt-3 text-center text-xs text-zinc-600">Everything can be edited later in Settings.</p>
+          <p className="mt-3 text-center text-xs text-zinc-600">{t('onboarding.editableLater')}</p>
         )}
       </footer>
     </div>
@@ -334,9 +371,10 @@ function StepShell({ children }) {
 }
 
 function StepTitle({ n, title }) {
+  const { t } = useT()
   return (
     <div>
-      <p className="font-display text-xs font-bold text-brand-400">Step {n} / 4</p>
+      <p className="font-display text-xs font-bold text-brand-400">{t('onboarding.step', n)}</p>
       <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-zinc-50 sm:text-5xl">
         {title}
       </h1>

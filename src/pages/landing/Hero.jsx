@@ -14,7 +14,7 @@ export default function Hero() {
   const dest = nextStepFor(user, profile)
 
   useEffect(() => {
-    document.title = 'Grind — Build discipline.'
+    document.title = 'Grind — Set the standard.'
   }, [])
 
   const scrollToHowItWorks = (e) => {
@@ -62,9 +62,9 @@ export default function Hero() {
               transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto mt-6 max-w-md text-balance text-lg font-medium leading-snug text-zinc-400 lg:mx-0 lg:text-xl"
             >
-              Build discipline.
+              You don&rsquo;t need another habit app.
               <br />
-              <span className="text-zinc-200">One day at a time.</span>
+              <span className="text-zinc-200">You need a standard.</span>
             </motion.p>
 
             <motion.div

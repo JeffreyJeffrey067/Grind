@@ -48,9 +48,9 @@ export const FOCUS_OPTIONS = [
 
 export const MANTRAS = [
   'Do it anyway.',
-  'Keep the promise.',
-  'No zero days.',
   'One more day.',
+  'No excuses.',
+  'The standard is the standard.',
   'Discipline over mood.',
 ]
 
@@ -89,9 +89,9 @@ export function resolveMantra(selection) {
   return null
 }
 
-export function buildInitialPreferences(selection) {
+export function buildInitialPreferences(selection, lang = 'en') {
   const mantra = resolveMantra(selection)
-  const prefs = { lang: 'en' }
+  const prefs = { lang: lang === 'pt' ? 'pt' : 'en' }
   if (mantra) prefs.mantra = mantra
   return prefs
 }

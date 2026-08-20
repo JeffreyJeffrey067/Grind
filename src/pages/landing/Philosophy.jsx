@@ -1,8 +1,8 @@
 import Reveal, { RevealText } from '../../components/ui/Reveal.jsx'
 
 const LINES = [
-  'Show up.',
-  'Do the work.',
+  'Set the standard.',
+  'Hold the line.',
   'Repeat.',
 ]
 

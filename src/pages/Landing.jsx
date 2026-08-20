@@ -12,7 +12,7 @@ import Footer from './landing/Footer.jsx'
 
 export default function Landing() {
   useEffect(() => {
-    document.title = 'Grind — Build discipline.'
+    document.title = 'Grind — Set the standard.'
   }, [])
 
   return (

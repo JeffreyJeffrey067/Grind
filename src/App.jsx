@@ -138,7 +138,7 @@ export default function App() {
             })}
           </nav>
           <div className="border-t border-line px-6 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Quiet surface. Serious system.</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{t('app.tagline')}</p>
           </div>
         </aside>
 

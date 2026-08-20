@@ -78,6 +78,13 @@ describe('buildInitialPreferences', () => {
   it('stores no mantra when skipped', () => {
     expect(buildInitialPreferences(null)).toEqual({ lang: 'en' })
   })
+
+  it('stores the language chosen during onboarding', () => {
+    expect(buildInitialPreferences('One more day.', 'pt')).toEqual({ lang: 'pt', mantra: 'One more day.' })
+    expect(buildInitialPreferences(null, 'pt')).toEqual({ lang: 'pt' })
+    expect(buildInitialPreferences(null, 'xx')).toEqual({ lang: 'en' })
+    expect(buildInitialPreferences(null, undefined)).toEqual({ lang: 'en' })
+  })
 })
 
 describe('onboardingSummary', () => {

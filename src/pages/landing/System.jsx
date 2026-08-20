@@ -84,6 +84,9 @@ export default function System() {
             Grind turns an intention into a contract. Five steps, one direction — and the last step always changes the
             next one.
           </p>
+          <p className="mt-4 max-w-xl font-display text-sm font-bold tracking-wide text-brand-300">
+            Your habits don&rsquo;t need more reminders. They need consequences.
+          </p>
         </Reveal>
 
         <div className="mt-14">

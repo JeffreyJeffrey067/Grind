@@ -60,7 +60,7 @@ export default function ProductMock() {
         </div>
 
         <div className="mt-5">
-          <p className="font-display text-lg font-extrabold tracking-tight text-zinc-50">Good morning</p>
+          <p className="font-display text-lg font-extrabold tracking-tight text-zinc-50">Your orders.</p>
           <p className="mt-0.5 text-xs text-zinc-500">Monday, 17 Aug</p>
         </div>
 

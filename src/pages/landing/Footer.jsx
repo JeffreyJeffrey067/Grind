@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-between gap-8 sm:flex-row sm:items-start">
           <div className="text-center sm:text-left">
             <p className="font-display text-sm font-extrabold tracking-[0.28em] text-zinc-100">GRIND</p>
-            <p className="mt-2 text-xs text-zinc-600">Build discipline. One day at a time.</p>
+            <p className="mt-2 text-xs text-zinc-600">Standards over streaks. Evidence over excuses.</p>
           </div>
           <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-semibold text-zinc-500">
             <a href="#problem" className="transition hover:text-zinc-200">Problem</a>

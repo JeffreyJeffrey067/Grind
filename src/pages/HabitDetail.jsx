@@ -90,6 +90,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       case 'standard_raised': return { text: t('detail.stateRaised'), tone: 'text-brand-200' }
       case 'recovery': return { text: t('detail.stateRecovery'), tone: 'text-zinc-500' }
       case 'met': return { text: t('detail.stateMet'), tone: 'text-emerald-400' }
+      case 'not_started': return { text: t('detail.stateWaiting'), tone: 'text-zinc-400' }
       default: return null
     }
   })()

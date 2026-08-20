@@ -17,12 +17,14 @@ export default function FinalCta() {
       <div className="relative mx-auto max-w-3xl px-5 text-center sm:px-8">
         <Reveal>
           <h2 className="font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-zinc-50 sm:text-7xl">
-            Your next day starts now.
+            Set the standard.
+            <br />
+            <span className="text-zinc-400">Then fucking hold it.</span>
           </h2>
         </Reveal>
         <Reveal delay={0.15}>
           <p className="mx-auto mt-8 max-w-md text-lg leading-relaxed text-zinc-400">
-            Commit to one standard. Meet it. Let the system respond to what you actually did.
+            Commit to one standard. Meet it. The system answers with what you actually did — not what you intended.
           </p>
         </Reveal>
         <Reveal delay={0.25}>
