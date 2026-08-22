@@ -143,6 +143,21 @@ describe('auth store — local development mode', () => {
     expect(useAuth.getState().profile).toBeNull()
     expect(useAuth.getState().localMode).toBe(false)
   })
+
+  it('clears the local session even when remote logout fails', async () => {
+    useAuth.setState({
+      user: { id: 'u1' },
+      profile: { id: 'u1', onboarding_completed: true },
+      preferences: { mantra: 'Do it anyway.' },
+      localMode: false,
+    })
+    mockSupabase.auth.signOut.mockRejectedValueOnce(new Error('offline'))
+
+    await expect(useAuth.getState().signOut()).rejects.toThrow('offline')
+    expect(useAuth.getState().user).toBeNull()
+    expect(useAuth.getState().profile).toBeNull()
+    expect(useAuth.getState().preferences).toBeNull()
+  })
 })
 
 describe('auth store — password helpers', () => {

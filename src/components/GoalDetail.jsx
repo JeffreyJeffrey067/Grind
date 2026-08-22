@@ -3,10 +3,15 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import { goalProgress, goalStatus, daysLeft, sortMilestones } from '../logic/goals.js'
-import { fmtShort } from '../logic/dates.js'
+import { fmtShort, freqKind } from '../logic/dates.js'
 
 function fmtVol(n) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10)
+}
+
+export async function deleteGoalAndClose(removeGoal, onClose, goalId) {
+  await removeGoal(goalId)
+  onClose()
 }
 
 export default function GoalDetail({ goalId, onClose, onEdit }) {
@@ -40,7 +45,10 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
   const status = goalStatus(goal, prog.pct, today)
   const linked = habits.filter((h) => h.goal_id === goal.id)
   const left = daysLeft(goal, today)
-  const accent = goal.cor || '#a78bfa'
+  const goalName = typeof goal.nome === 'string' ? goal.nome : '—'
+  const goalIcon = typeof goal.icone === 'string' ? goal.icone : '🎯'
+  const description = typeof goal.descricao === 'string' ? goal.descricao : ''
+  const accent = typeof goal.cor === 'string' && goal.cor ? goal.cor : '#a78bfa'
 
   const statusStyle = {
     done: { label: t('goals.statusDone'), cls: 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10' },
@@ -71,10 +79,10 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
           className="flex h-16 w-16 items-center justify-center rounded-2xl text-3xl"
           style={{ background: 'rgba(167,139,250,0.14)', boxShadow: '0 0 20px -4px rgba(167,139,250,0.4)' }}
         >
-          {goal.icone}
+          {goalIcon}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-black tracking-tight">{goal.nome}</h1>
+          <h1 className="text-2xl font-black tracking-tight">{goalName}</h1>
           <p className="mt-0.5 text-sm text-muted">
             {t('goals.due', fmtShort(goal.data_prazo, months))}
             {left != null && ` · ${left >= 0 ? t('goals.daysLeft', left) : t('goals.overdueDays', Math.abs(left))}`}
@@ -85,7 +93,7 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
         </span>
       </div>
 
-      {goal.descricao && <p className="mt-3 text-sm text-zinc-400">{goal.descricao}</p>}
+      {description && <p className="mt-3 text-sm text-zinc-400">{description}</p>}
 
       <div className="card mt-5">
         <div className="flex items-center justify-between">
@@ -116,7 +124,7 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
           <span className="text-sm font-bold">{t('goals.milestones')}</span>
           <button
             onClick={() => toggleGoalActive(goal.id)}
-            className={`tap rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition ${
+            className={`tap min-h-11 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition ${
               goal.ativo ? 'border-line text-zinc-400' : 'border-gold/40 text-gold'
             }`}
           >
@@ -132,7 +140,7 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
                 type="button"
                 onClick={() => toggleMilestone(m.id)}
                 aria-label={m.completo ? t('goals.uncheckMilestone') : t('goals.checkMilestone')}
-                className="tap flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition"
+                className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition"
                 style={{
                   borderColor: m.completo ? accent : '#3f3f46',
                   background: m.completo ? accent : 'transparent',
@@ -144,7 +152,7 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
               <span className={`min-w-0 flex-1 truncate text-sm ${m.completo ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
                 {m.nome}
               </span>
-              <button type="button" className="-m-1 p-1 text-sm text-muted" onClick={() => removeMilestone(m.id)} aria-label={t('goals.removeMilestone')}>
+              <button type="button" className="-m-1 flex h-11 w-11 shrink-0 items-center justify-center text-sm text-muted" onClick={() => removeMilestone(m.id)} aria-label={t('goals.removeMilestone')}>
                 🗑
               </button>
             </div>
@@ -187,7 +195,11 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
               <span className="text-lg">{h.icone}</span>
               <span className="min-w-0 flex-1 truncate text-sm">{h.nome}</span>
               <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                {h.tipo === 'onetime' ? t('habitRow.onetime') : h.frequencia === 'diaria' ? t('habitRow.daily') : t('habitRow.perWeek', h.frequencia.length)}
+                {freqKind(h) === 'onetime'
+                  ? t('habitRow.onetime')
+                  : freqKind(h) === 'daily'
+                    ? t('habitRow.daily')
+                    : t('habitRow.perWeek', h.frequencia.length)}
               </span>
             </div>
           ))}
@@ -200,9 +212,8 @@ export default function GoalDetail({ goalId, onClose, onEdit }) {
             <span className="text-xs font-bold text-rose-400">{t('goals.deleteConfirm')}</span>
             <button
               className="tap rounded-full bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-400"
-              onClick={() => {
-                removeGoal(goal.id)
-                onClose()
+              onClick={async () => {
+                await deleteGoalAndClose(removeGoal, onClose, goal.id)
               }}
             >
               {t('goals.deleteYes')}

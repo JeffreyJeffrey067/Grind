@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import 'fake-indexeddb/auto'
 import { useStore, checkDayRollover, db } from '../src/store/useStore.js'
 import { todayKey } from '../src/logic/dates.js'
+import { upsertEntry, addAdjustment } from '../src/db/db.js'
 
 const habit = (over = {}) => ({
   id: 'h1',
@@ -148,6 +149,46 @@ describe('editHabit — persistência da edição', () => {
     expect(persisted.cor).toBe('#facc15')
     expect(persisted.ordem).toBe(3)
     expect(persisted.ativo).toBe(true)
+  })
+})
+
+describe('removeHabit — eliminação consistente', () => {
+  beforeEach(async () => {
+    await reset()
+    await db.habits.clear()
+    await db.deletions.clear()
+  })
+
+  it('remove o hábito e limpa entries e adjustments (store + IndexedDB)', async () => {
+    const h = habit({ id: 'h-del' })
+    await db.habits.add(h)
+    await upsertEntry(h, '2026-08-17', { completo: true, valor: null })
+    await addAdjustment({ habit_id: h.id, data: '2026-08-16', meta_anterior: 10, meta_nova: 12, motivo: 'teste' })
+    useStore.setState({
+      habits: [h],
+      entries: { 'h-del': { '2026-08-17': { completo: true, valor: null } } },
+      adjustments: [{ habit_id: 'h-del', delta: 1, data: '2026-08-16' }],
+    })
+
+    await useStore.getState().removeHabit('h-del')
+
+    expect(useStore.getState().habits.find((x) => x.id === 'h-del')).toBeUndefined()
+    expect(useStore.getState().entries['h-del']).toBeUndefined()
+    expect(useStore.getState().adjustments.filter((a) => a.habit_id === 'h-del')).toHaveLength(0)
+    expect(await db.habits.get('h-del')).toBeUndefined()
+    expect(await db.entries.where('habit_id').equals('h-del').toArray()).toHaveLength(0)
+    expect(await db.adjustments.where('habit_id').equals('h-del').toArray()).toHaveLength(0)
+  })
+
+  it('não afeta os restantes hábitos da lista', async () => {
+    const a = habit({ id: 'h-a' })
+    const b = habit({ id: 'h-b', nome: 'Corrida' })
+    await db.habits.bulkAdd([a, b])
+    useStore.setState({ habits: [a, b] })
+
+    await useStore.getState().removeHabit('h-a')
+
+    expect(useStore.getState().habits.map((x) => x.id)).toEqual(['h-b'])
   })
 })
 

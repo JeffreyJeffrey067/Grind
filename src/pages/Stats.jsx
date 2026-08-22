@@ -5,7 +5,7 @@ import { useT } from '../i18n/index.js'
 import ProgressRing from '../components/ProgressRing.jsx'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress, monthProgress, trendPct } from '../logic/stats.js'
-import { categoryDailyProgress, categoryWeeklyProgress, categoryMonthlyProgress, categoryWeeklyTrend } from '../logic/categories.js'
+import { categoryDailyProgress, categoryWeeklyProgress, categoryMonthlyProgress, categoryWeeklyTrend, categoryName } from '../logic/categories.js'
 import { isOneTime, isScheduledDay } from '../logic/dates.js'
 import { CATEGORIAS } from '../db/db.js'
 
@@ -37,7 +37,7 @@ export default function Stats() {
     const map = new Map()
     for (const h of active) {
       if (isOneTime(h)) continue
-      const c = (h.categoria || 'Geral').trim() || 'Geral'
+      const c = categoryName(h)
       if (!map.has(c)) map.set(c, [])
       map.get(c).push(h)
     }

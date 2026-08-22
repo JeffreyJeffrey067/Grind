@@ -4,10 +4,27 @@ import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitModal from '../components/HabitModal.jsx'
 import { goalProgress, goalStatus, daysLeft } from '../logic/goals.js'
-import { fmtShort } from '../logic/dates.js'
+import { fmtShort, freqKind } from '../logic/dates.js'
 
 function fmtVol(n) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10)
+}
+
+function safeGoalName(goal) {
+  return typeof goal.nome === 'string' ? goal.nome : '—'
+}
+
+function safeGoalIcon(goal) {
+  return typeof goal.icone === 'string' ? goal.icone : '🎯'
+}
+
+function safeGoalColor(goal) {
+  return typeof goal.cor === 'string' && goal.cor ? goal.cor : '#a78bfa'
+}
+
+export async function confirmDelete(clearConfirming, removeHabit, id) {
+  clearConfirming()
+  await removeHabit(id)
 }
 
 export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
@@ -38,7 +55,7 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
     if (h.tipo === 'onetime') return t('habitRow.onetimeDue', fmtShort(h.data_prazo, tList('months')))
     const unit = h.tipo === 'duracao' ? ' min' : h.unidade ? ` ${h.unidade}` : ''
     return `${h.meta_atual}${unit} · ${
-      h.frequencia === 'diaria' ? t('habitRow.daily') : t('habitRow.perWeek', h.frequencia.length)
+      freqKind(h) === 'daily' ? t('habitRow.daily') : t('habitRow.perWeek', h.frequencia.length)
     }`
   }
 
@@ -46,7 +63,7 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
     if (confirming === h.id) {
       return (
         <div className="flex gap-1.5">
-          <button className="tap btn !px-2 !py-1 text-xs font-bold text-rose-400" onClick={async () => { await removeHabit(h.id); setConfirming(null) }}>
+          <button className="tap btn !px-2 !py-1 text-xs font-bold text-rose-400" onClick={() => confirmDelete(() => setConfirming(null), removeHabit, h.id)}>
             {t('habits.delete')}
           </button>
           <button className="tap btn-ghost !px-2 !py-1 text-xs" onClick={() => setConfirming(null)}>
@@ -61,18 +78,19 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
           {t('habits.edit')}
         </button>
         <button
-          className={`tap flex h-7 w-12 items-center rounded-full p-0.5 transition ${h.ativo ? 'bg-brand-400' : 'bg-zinc-700'}`}
+          className={`tap flex h-11 w-14 items-center rounded-full p-1 transition ${h.ativo ? 'bg-brand-400' : 'bg-zinc-700'}`}
           onClick={() => toggleActive(h.id)}
           aria-label={t('habits.activeAria')}
+          aria-pressed={h.ativo}
         >
           <motion.span
             layout
             className="h-6 w-6 rounded-full bg-white shadow"
-            animate={{ x: h.ativo ? 20 : 0 }}
+            animate={{ x: h.ativo ? 28 : 0 }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
           />
         </button>
-        <button className="-m-2 p-2 text-lg text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
+        <button className="-m-1 flex h-11 w-11 items-center justify-center text-lg text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
           🗑
         </button>
       </>
@@ -104,14 +122,14 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
               <div className="flex items-center gap-3">
                 <span
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
-                  style={{ background: `${goal.cor}22`, boxShadow: `inset 0 0 0 1px ${goal.cor}44` }}
+                  style={{ background: `${safeGoalColor(goal)}22`, boxShadow: `inset 0 0 0 1px ${safeGoalColor(goal)}44` }}
                 >
-                  {goal.icone}
+                  {safeGoalIcon(goal)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{goal.nome}</p>
+                  <p className="truncate text-sm font-semibold">{safeGoalName(goal)}</p>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel2">
-                    <div className="h-full rounded-full" style={{ width: `${prog.pct}%`, background: goal.cor }} />
+                    <div className="h-full rounded-full" style={{ width: `${prog.pct}%`, background: safeGoalColor(goal) }} />
                   </div>
                   {prog.kind === 'volume' && (
                     <p className="mt-1 text-[10px] font-semibold tabular-nums text-zinc-500">
@@ -120,7 +138,7 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-extrabold tabular-nums" style={{ color: goal.cor }}>
+                  <p className="text-sm font-extrabold tabular-nums" style={{ color: safeGoalColor(goal) }}>
                     {prog.pct}%
                   </p>
                   <p className={`text-[10px] font-semibold ${status === 'overdue' ? 'text-rose-400' : 'text-muted'}`}>
@@ -128,9 +146,11 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
                       ? t('goals.statusDone')
                       : status === 'overdue'
                         ? t('goals.overdueDays', Math.abs(left ?? 0))
-                        : left != null
-                          ? t('goals.daysLeft', left)
-                          : t('goals.statusActive')}
+                        : status === 'paused'
+                          ? t('goals.statusPaused')
+                          : left != null
+                            ? t('goals.daysLeft', left)
+                            : t('goals.statusActive')}
                   </p>
                 </div>
               </div>
@@ -145,16 +165,18 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
 
       <div className="mt-4">
         <Reorder.Group axis="y" values={active.map((h) => h.id)} onReorder={(ids) => reorderHabits(ids)} className="space-y-3">
-          <AnimatePresence>
-            {active.map((h) => (
-              <Reorder.Item
-                key={h.id}
-                value={h.id}
+          {active.map((h) => (
+            <Reorder.Item
+              key={h.id}
+              value={h.id}
+              className={`card select-none ${h.tipo === 'onetime' ? 'border-dashed' : ''}`}
+              style={{ touchAction: 'none' }}
+            >
+              <motion.div
+                className="flex w-full items-center gap-3"
+                layout
                 initial={reduce ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: -40 }}
-                className={`card flex select-none items-center gap-3 ${h.tipo === 'onetime' ? 'border-dashed' : ''}`}
-                style={{ touchAction: 'none' }}
               >
                 <span className="flex h-10 w-6 shrink-0 cursor-grab select-none items-center justify-center text-lg text-muted active:cursor-grabbing" aria-hidden>
                   ⠿
@@ -167,9 +189,9 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
                   <p className="text-xs text-muted">{detailText(h)}</p>
                 </div>
                 {renderActions(h)}
-              </Reorder.Item>
-            ))}
-          </AnimatePresence>
+              </motion.div>
+            </Reorder.Item>
+          ))}
         </Reorder.Group>
       </div>
 

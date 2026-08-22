@@ -114,7 +114,10 @@ export default function Onboarding() {
     }
   }
 
+  const canContinue = step !== 2 || (goal && (goal !== 'personal' || customGoal.trim()))
+
   function next() {
+    if (!canContinue) return
     if (step === STEPS.length - 1) return commit()
     setStep((s) => s + 1)
   }
@@ -131,7 +134,15 @@ export default function Onboarding() {
 
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-xl items-center justify-between px-6">
         <span className="font-display text-xs font-extrabold tracking-[0.3em] text-zinc-200">GRIND</span>
-        <div className="flex items-center gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={STEPS.length - 1} aria-valuenow={step}>
+        <div
+          className="flex items-center gap-1.5"
+          role="progressbar"
+          aria-label={t('onboarding.progress', step + 1, STEPS.length)}
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={step + 1}
+          aria-valuetext={t('onboarding.progress', step + 1, STEPS.length)}
+        >
           {STEPS.map((s, i) => (
             <span
               key={s}
@@ -142,7 +153,8 @@ export default function Onboarding() {
         <button
           type="button"
           onClick={() => setStep((s) => Math.max(0, s - 1))}
-          className={`text-xs font-semibold text-zinc-500 transition hover:text-zinc-200 ${step === 0 ? 'invisible' : ''}`}
+          disabled={step === 0}
+          className={`text-xs font-semibold text-zinc-500 transition hover:text-zinc-200 disabled:pointer-events-none ${step === 0 ? 'invisible' : ''}`}
           aria-label={t('onboarding.backAria')}
         >
           ←
@@ -355,7 +367,7 @@ export default function Onboarding() {
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-xl px-6 pb-10">
-        <Button onClick={next} size="lg" className="w-full tracking-wide" disabled={committing}>
+        <Button onClick={next} size="lg" className="w-full tracking-wide" disabled={committing || !canContinue}>
           {step === STEPS.length - 1 ? (committing ? t('onboarding.settingUp') : t('onboarding.start')) : t('onboarding.continue')}
         </Button>
         {step === STEPS.length - 1 && !committing && (

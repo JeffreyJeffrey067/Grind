@@ -14,7 +14,16 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
     if (open) setForm(blank(initial))
   }, [open, initial])
 
-  const valid = form.nome.trim() && form.data_prazo
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
+  const valid = String(form.nome || '').trim() && form.data_prazo
 
   return (
     <AnimatePresence>
@@ -27,6 +36,9 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
           onClick={onClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="goal-modal-title"
             onClick={(e) => e.stopPropagation()}
             initial={reduce ? { y: 0 } : { y: '100%' }}
             animate={{ y: 0 }}
@@ -36,8 +48,20 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
           >
             <div className="shrink-0 px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
-              <h2 className="text-lg font-extrabold">{initial ? t('goals.editTitle') : t('goals.newTitle')}</h2>
-              <p className="text-xs text-muted">{t('goals.formSub')}</p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="goal-modal-title" className="text-lg font-extrabold">{initial ? t('goals.editTitle') : t('goals.newTitle')}</h2>
+                  <p className="text-xs text-muted">{t('goals.formSub')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t('common.close')}
+                  className="tap -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-zinc-500 hover:text-zinc-200"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="mt-5 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
@@ -86,12 +110,14 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
               </Field>
 
               <Field label={t('modal.icon')}>
-                <div className="grid grid-cols-8 gap-1.5">
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                   {ICONS.map((ic) => (
                     <button
                       key={ic}
                       type="button"
                       onClick={() => set('icone', ic)}
+                      aria-label={`${t('modal.icon')}: ${ic}`}
+                      aria-pressed={form.icone === ic}
                       className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
                         form.icone === ic ? 'bg-brand-400/20 ring-2 ring-brand-300' : 'bg-panel2 hover:bg-zinc-800'
                       }`}
@@ -109,7 +135,9 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
                       key={c}
                       type="button"
                       onClick={() => set('cor', c)}
-                      className="h-8 w-8 rounded-full transition"
+                      aria-label={`${t('goals.color')}: ${c}`}
+                      aria-pressed={form.cor === c}
+                      className="h-11 w-11 rounded-full transition"
                       style={{
                         background: c,
                         boxShadow: form.cor === c ? `0 0 0 2px #080808, 0 0 0 3px ${c}` : 'none',
@@ -144,11 +172,11 @@ export default function GoalFormModal({ open, onClose, onSubmit, initial }) {
 function blank(initial) {
   if (initial) {
     return {
-      nome: initial.nome,
-      descricao: initial.descricao || '',
+      nome: typeof initial.nome === 'string' ? initial.nome : '',
+      descricao: typeof initial.descricao === 'string' ? initial.descricao : '',
       icone: initial.icone || '🎯',
       cor: initial.cor || '#a78bfa',
-      data_prazo: initial.data_prazo || '',
+      data_prazo: typeof initial.data_prazo === 'string' ? initial.data_prazo : '',
       meta_volume: initial.meta_volume ?? '',
     }
   }

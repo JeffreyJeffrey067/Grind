@@ -7,11 +7,11 @@ import HabitRow from '../components/HabitRow.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ProgressRing from '../components/ProgressRing.jsx'
 import CountUp from '../components/CountUp.jsx'
-import { fromKey, addDays, isScheduledDay, isOneTime, isOneTimeDue } from '../logic/dates.js'
+import { fromKey, addDays, datePart, isScheduledDay, isOneTime, isOneTimeDue } from '../logic/dates.js'
 import { computeStreaks, isStreakAtRisk } from '../logic/streaks.js'
 import { getOverloadNudge } from '../logic/progressive.js'
 import { weekProgress, dayProgress, dailyProgress } from '../logic/stats.js'
-import { categoryWeeklyTrend } from '../logic/categories.js'
+import { categoryWeeklyTrend, categoryName } from '../logic/categories.js'
 import { goalProgress, goalStatus, daysLeft } from '../logic/goals.js'
 import { habitState, dailyContract } from '../logic/state.js'
 import { CATEGORIAS } from '../db/db.js'
@@ -28,6 +28,18 @@ function fmtVol(n) {
 function greetingFor(today, greetings) {
   const dayOfYear = Math.floor((fromKey(today) - new Date(fromKey(today).getFullYear(), 0, 0)) / 86400000)
   return greetings[dayOfYear % greetings.length]
+}
+
+function safeGoalName(goal) {
+  return typeof goal.nome === 'string' ? goal.nome : '—'
+}
+
+function safeGoalIcon(goal) {
+  return typeof goal.icone === 'string' ? goal.icone : '🎯'
+}
+
+function safeGoalColor(goal) {
+  return typeof goal.cor === 'string' && goal.cor ? goal.cor : '#a78bfa'
 }
 
 export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
@@ -78,9 +90,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
 
   const goalRows = useMemo(
     () =>
-      goals
-        .filter((g) => g.ativo)
-        .map((goal) => {
+      goals.map((goal) => {
           const prog = goalProgress(goal, milestones, habits, entries, today)
           const status = goalStatus(goal, prog.pct, today)
           const left = daysLeft(goal, today)
@@ -97,7 +107,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     const set = new Set()
     for (const h of active) {
       if (isOneTime(h)) continue
-      set.add((h.categoria || 'Geral').trim() || 'Geral')
+      set.add(categoryName(h))
     }
     const known = CATEGORIAS.filter((c) => set.has(c))
     const other = [...set].filter((c) => !CATEGORIAS.includes(c)).sort()
@@ -122,7 +132,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
   const fullDays = useMemo(() => {
     if (!data.length) return 0
     const start = data.reduce((m, d) => {
-      const created = d.habit.data_criacao ? d.habit.data_criacao.slice(0, 10) : null
+      const created = datePart(d.habit.data_criacao)
       return created && created > m ? created : m
     }, today)
     let count = 0
@@ -145,7 +155,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
     const map = new Map()
     for (const d of data) {
       if (isOneTime(d.habit)) continue
-      const cat = (d.habit.categoria || 'Geral').trim() || 'Geral'
+      const cat = categoryName(d.habit)
       if (!map.has(cat)) map.set(cat, [])
       map.get(cat).push(d)
     }
@@ -364,14 +374,14 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
                 <div className="flex items-center gap-3">
                   <span
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
-                    style={{ background: `${goal.cor}22`, boxShadow: `inset 0 0 0 1px ${goal.cor}44` }}
+                    style={{ background: `${safeGoalColor(goal)}22`, boxShadow: `inset 0 0 0 1px ${safeGoalColor(goal)}44` }}
                   >
-                    {goal.icone}
+                    {safeGoalIcon(goal)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{goal.nome}</p>
+                    <p className="truncate text-sm font-semibold">{safeGoalName(goal)}</p>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel2">
-                      <div className="h-full rounded-full" style={{ width: `${prog.pct}%`, background: goal.cor }} />
+                      <div className="h-full rounded-full" style={{ width: `${prog.pct}%`, background: safeGoalColor(goal) }} />
                     </div>
                     {prog.kind === 'volume' && (
                       <p className="mt-1 text-[10px] font-semibold tabular-nums text-zinc-500">
@@ -380,7 +390,7 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
                     )}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-extrabold tabular-nums" style={{ color: goal.cor }}>
+                    <p className="text-sm font-extrabold tabular-nums" style={{ color: safeGoalColor(goal) }}>
                       {prog.pct}%
                     </p>
                     <p className={`text-[10px] font-semibold ${status === 'overdue' ? 'text-rose-400' : 'text-muted'}`}>
@@ -388,9 +398,11 @@ export default function Dashboard({ onOpenHabit, onOpenGoal, onAddGoal }) {
                         ? t('goals.statusDone')
                         : status === 'overdue'
                           ? t('goals.overdueDays', Math.abs(left ?? 0))
-                          : left != null
-                            ? t('goals.daysLeft', left)
-                            : t('goals.statusActive')}
+                          : status === 'paused'
+                            ? t('goals.statusPaused')
+                            : left != null
+                              ? t('goals.daysLeft', left)
+                              : t('goals.statusActive')}
                     </p>
                   </div>
                 </div>

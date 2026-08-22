@@ -55,8 +55,13 @@ export default function Settings() {
   }
 
   async function onLogout() {
-    await signOut()
-    navigate('/login', { replace: true })
+    try {
+      await signOut()
+    } catch (error) {
+      console.error(error)
+    } finally {
+      navigate('/login', { replace: true })
+    }
   }
 
   async function onMaster(next) {
@@ -255,8 +260,10 @@ export default function Settings() {
             { id: 'pt', label: t('settings.portuguese') },
           ].map((l) => (
             <button
+              type="button"
               key={l.id}
               onClick={() => setLang(l.id)}
+              aria-pressed={lang === l.id}
               className={`tap flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 lang === l.id ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
               }`}
@@ -273,7 +280,7 @@ export default function Settings() {
 
         <div className="mt-3 flex items-center justify-between">
           <span className="text-sm font-semibold">{t('settings.master')}</span>
-          <Toggle on={notificationsEnabled} onChange={onMaster} />
+          <Toggle label={t('settings.master')} on={notificationsEnabled} onChange={onMaster} />
         </div>
 
         {notificationsEnabled && (
@@ -288,6 +295,7 @@ export default function Settings() {
               {dailyReminder && (
                 <input
                   type="time"
+                  aria-label={t('settings.dailyReminder')}
                   value={reminderTime}
                   onChange={(e) => setReminderTime(e.target.value)}
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
@@ -369,19 +377,21 @@ export default function Settings() {
   )
 }
 
-function Toggle({ on, onChange }) {
+function Toggle({ label, on, onChange }) {
   return (
     <button
+      type="button"
       role="switch"
+      aria-label={label}
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`tap relative flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? '' : 'bg-zinc-700'}`}
+      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${on ? '' : 'bg-zinc-700'}`}
       style={on ? { background: '#34d399', boxShadow: '0 0 14px -2px rgba(52,211,153,0.9)' } : {}}
     >
       <motion.span
         layout
-        className="h-5 w-5 rounded-full bg-white shadow"
-        animate={{ x: on ? 18 : 0 }}
+        className="h-6 w-6 rounded-full bg-white shadow"
+        animate={{ x: on ? 28 : 0 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       />
     </button>
@@ -392,7 +402,7 @@ function ToggleRow({ label, on, onChange }) {
   return (
     <div className="flex items-center justify-between rounded-xl bg-panel2 px-3 py-2">
       <span className="text-xs font-semibold">{label}</span>
-      <Toggle on={on} onChange={onChange} />
+      <Toggle label={label} on={on} onChange={onChange} />
     </div>
   )
 }

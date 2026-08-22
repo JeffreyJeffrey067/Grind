@@ -1,4 +1,4 @@
-import { addDays, isScheduledDay, nextScheduledDay, prevScheduledDay, isOneTime } from './dates.js'
+import { addDays, datePart, isScheduledDay, nextScheduledDay, prevScheduledDay, isOneTime } from './dates.js'
 
 export function isDayCompleted(habit, entry, meta = habit.meta_atual) {
   return !!entry?.completo
@@ -7,7 +7,7 @@ export function isDayCompleted(habit, entry, meta = habit.meta_atual) {
 export function computeStreaks(habit, entries, today) {
   if (isOneTime(habit)) return { current: 0, best: 0 }
   const meta = habit.meta_atual
-  const created = habit.data_criacao ? habit.data_criacao.slice(0, 10) : null
+  const created = datePart(habit.data_criacao)
   const createdLimit = created || '0000-00-00'
 
   const completed = Object.keys(entries)
@@ -60,7 +60,7 @@ export function isStreakAtRisk(habit, entries, today) {
 }
 
 export function last7DaysFailureCount(habit, entries, today) {
-  const created = habit.data_criacao ? habit.data_criacao.slice(0, 10) : null
+  const created = datePart(habit.data_criacao)
   let fails = 0
   for (let i = 1; i <= 7; i++) {
     const d = addDays(today, -i)

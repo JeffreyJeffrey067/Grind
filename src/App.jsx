@@ -82,9 +82,13 @@ export default function App() {
     }
   }, [init])
 
+  useEffect(() => {
+    if (goalId && !goals.some((goal) => goal.id === goalId)) setGoalId(null)
+  }, [goalId, goals])
+
   if (loading) {
     return (
-      <div className="relative flex min-h-dvh flex-col items-center justify-center gap-3 bg-ink">
+      <div className="relative flex min-h-dvh flex-col items-center justify-center gap-3 bg-ink" role="status" aria-live="polite">
         <AmbientOrbs />
         <div className="relative z-10 flex flex-col items-center gap-3">
           <motion.span
@@ -118,9 +122,11 @@ export default function App() {
               const active = tab === tabs.id
               return (
                 <button
-                  key={tabs.id}
-                  onClick={() => setTab(tabs.id)}
-                  className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                    type="button"
+                    key={tabs.id}
+                    onClick={() => setTab(tabs.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
                     active ? 'text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
@@ -150,7 +156,8 @@ export default function App() {
                 <motion.div
                   key="detail"
                   className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]"
-                  initial={false}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
                 >
                   <HabitDetail
                     habitId={detailId}
@@ -162,7 +169,8 @@ export default function App() {
                 <motion.div
                   key="goal"
                   className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]"
-                  initial={false}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
                 >
                   <GoalDetail
                     goalId={goalId}
@@ -211,9 +219,11 @@ export default function App() {
             <div className="grid grid-cols-5">
               {TABS.map((tabs) => (
                 <button
+                  type="button"
                   key={tabs.id}
                   onClick={() => setTab(tabs.id)}
-                  className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
+                  aria-current={tab === tabs.id ? 'page' : undefined}
+                  className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
                     tab === tabs.id ? 'text-brand-300' : 'text-zinc-600'
                   }`}
                 >

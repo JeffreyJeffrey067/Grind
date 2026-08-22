@@ -102,6 +102,8 @@ export default function Coach() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="status"
+            aria-live="polite"
             className="card mt-4 flex items-center gap-3"
           >
             <motion.span
@@ -121,6 +123,7 @@ export default function Coach() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
+            role="alert"
             className="card mt-4 border-rose-500/30 text-sm font-semibold text-rose-300"
           >
             {errorText(error)}

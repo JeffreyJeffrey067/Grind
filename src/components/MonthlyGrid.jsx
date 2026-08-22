@@ -40,6 +40,9 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
           return (
             <motion.button
               key={cell.date}
+              type="button"
+              disabled={!cell.inMonth}
+              aria-label={`${cell.date}${done ? `, ${t('habitRow.doneToday')}` : ''}`}
               onClick={() => cell.inMonth && onSelect && onSelect(cell.date)}
               initial={reduce ? false : { scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: cell.inMonth ? 1 : 0.15 }}

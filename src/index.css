@@ -30,6 +30,21 @@ select {
   font-size: 16px !important;
 }
 
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -68,7 +83,7 @@ select {
     @apply rounded-2xl border border-line bg-panel p-4;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95;
   }
   .btn-primary {
     @apply btn bg-zinc-100 text-zinc-900 hover:bg-white;
@@ -121,4 +136,23 @@ input[type='range']::-moz-range-thumb {
 }
 .animate-float-slow {
   animation: float-slow 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-float-slow {
+    animation: none !important;
+  }
 }

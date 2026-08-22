@@ -8,12 +8,25 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
   const reduce = useReducedMotion()
   const { t, tList } = useT()
   const [form, setForm] = useState(() => blank(initial))
+  const [submitting, setSubmitting] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const weekdays = tList('weekdays')
 
   useEffect(() => {
-    if (open) setForm(blank(initial))
+    if (open) {
+      setForm(blank(initial))
+      setSubmitting(false)
+    }
   }, [open, initial])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
 
   const showMeta = form.tipo !== 'binario' && form.tipo !== 'onetime'
   const showFreq = form.tipo !== 'onetime'
@@ -30,6 +43,9 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
           onClick={onClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="habit-modal-title"
             onClick={(e) => e.stopPropagation()}
             initial={reduce ? { y: 0 } : { y: '100%' }}
             animate={{ y: 0 }}
@@ -39,8 +55,20 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
           >
             <div className="shrink-0 px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
-              <h2 className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
-              <p className="text-xs text-muted">{t('modal.subtitle')}</p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="habit-modal-title" className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
+                  <p className="text-xs text-muted">{t('modal.subtitle')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t('common.close')}
+                  className="tap -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-zinc-500 hover:text-zinc-200"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="mt-5 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
@@ -189,12 +217,14 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
               </Field>
 
               <Field label={t('modal.icon')}>
-                <div className="grid grid-cols-8 gap-1.5">
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                   {ICONS.map((ic) => (
                     <button
                       key={ic}
                       type="button"
                       onClick={() => set('icone', ic)}
+                      aria-label={`${t('modal.icon')}: ${ic}`}
+                      aria-pressed={form.icone === ic}
                       className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
                         form.icone === ic ? 'bg-brand-400/20 ring-2 ring-brand-300' : 'bg-panel2 hover:bg-zinc-800'
                       }`}
@@ -244,11 +274,15 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
             <div className="shrink-0 border-t border-line bg-panel px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.9)]">
               <button
                 type="button"
-                disabled={!form.nome.trim()}
+                disabled={!form.nome.trim() || submitting}
                 className="btn-primary w-full disabled:opacity-40"
-                onClick={() => {
-                  onSubmit(form)
-                  onClose()
+                onClick={async () => {
+                  setSubmitting(true)
+                  try {
+                    await onSubmit(form)
+                  } finally {
+                    setSubmitting(false)
+                  }
                 }}
               >
                 {initial ? t('modal.save') : t('modal.submit')}
@@ -271,8 +305,13 @@ function blank(initial) {
       meta_atual: String(initial.meta_atual),
       unidade: initial.unidade || '',
       passo: String(initial.passo),
-      frequencia: initial.frequencia,
-      categoria: initial.categoria || 'Geral',
+      frequencia:
+        initial.tipo === 'onetime'
+          ? null
+          : Array.isArray(initial.frequencia) && initial.frequencia.length > 0
+            ? initial.frequencia
+            : 'diaria',
+      categoria: String(initial.categoria || 'Geral'),
       dias_sucesso_seguidos: String(initial.dias_sucesso_seguidos),
       falhas_semana: String(initial.falhas_semana),
       goal_id: initial.goal_id || null,

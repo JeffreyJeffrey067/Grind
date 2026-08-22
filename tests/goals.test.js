@@ -8,7 +8,7 @@ import {
 } from '../src/logic/dates.js'
 import { computeStreaks } from '../src/logic/streaks.js'
 import { evaluateAdjustment } from '../src/logic/progressive.js'
-import { goalProgress, goalStatus, daysLeft, sortMilestones, accumulateVolume, volumeCapable } from '../src/logic/goals.js'
+import { goalProgress, goalStatus, daysLeft, sortMilestones, accumulateVolume, volumeCapable, volumeUnit } from '../src/logic/goals.js'
 
 const baseHabit = (over = {}) => ({
   id: 'h1',
@@ -296,6 +296,19 @@ describe('goals — volume acumulado', () => {
   it('binário e one-time não são volume-capable', () => {
     expect(volumeCapable(baseHabit({ tipo: 'binario' }))).toBe(false)
     expect(volumeCapable(onetime({ tipo: 'onetime' }))).toBe(false)
+  })
+
+  it('unidade inválida não provoca crash no progresso de volume', () => {
+    const h = vol({ unidade: 42 })
+    const p = goalProgress(gWithStart({ meta_volume: 100 }), [], [h], {}, t)
+    expect(p.kind).toBe('volume')
+    expect(p.unit).toBe('42')
+    expect(volumeUnit(h)).toBe('42')
+  })
+
+  it('data_criacao não-string não provoca crash no progresso de volume', () => {
+    const h = vol({ data_criacao: 12345 })
+    expect(() => goalProgress(gWithStart({ meta_volume: 100 }), [], [h], {}, t)).not.toThrow()
   })
 
   it('duração é volume-capable e usa unidade min', () => {

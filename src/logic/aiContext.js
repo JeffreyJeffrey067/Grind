@@ -72,7 +72,7 @@ export function buildAiContext({ habits = [], entries = {}, goals = [], mileston
       category: categoryName(h),
       goal_id: h.goal_id || null,
       meta: h.meta_atual,
-      unit: h.tipo === 'duracao' ? 'min' : (h.unidade || '').trim(),
+      unit: h.tipo === 'duracao' ? 'min' : String(h.unidade || '').trim(),
       streak: streaks.current,
       best: streaks.best,
       weekPct: wp.pct,

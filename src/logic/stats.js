@@ -1,4 +1,4 @@
-import { addDays, startOfWeek, isScheduledDay, isOneTime } from './dates.js'
+import { addDays, datePart, startOfWeek, isScheduledDay, isOneTime } from './dates.js'
 import { isDayCompleted } from './streaks.js'
 
 export function dayProgress(habit, entry) {
@@ -19,7 +19,7 @@ export function dailyProgress(habits, entries, today) {
 }
 
 export function scheduledCountInRange(habit, start, end) {
-  const created = habit.data_criacao ? habit.data_criacao.slice(0, 10) : null
+  const created = datePart(habit.data_criacao)
   let count = 0
   let d = start
   while (d <= end) {

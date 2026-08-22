@@ -79,13 +79,14 @@ export const useStore = create((set, get) => ({
   celebration: null,
 
   async init() {
-    const [habits, entries, adjustments, goals, milestones] = await Promise.all([
+    const settled = await Promise.allSettled([
       getAllHabits(),
       getAllEntries(),
       getAllAdjustments(),
       getAllGoals(),
       getAllMilestones(),
     ])
+    const [habits, entries, adjustments, goals, milestones] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []))
     set({
       habits: sortHabits(habits),
       entries: indexEntries(entries),

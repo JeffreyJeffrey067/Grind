@@ -2,7 +2,7 @@ import { addDays, startOfWeek, isScheduledDay, isOneTime } from './dates.js'
 import { dayProgress, countDoneInRange, scheduledCountInRange } from './stats.js'
 
 export function categoryName(habit) {
-  return (habit.categoria || 'Geral').trim() || 'Geral'
+  return String(habit.categoria || 'Geral').trim() || 'Geral'
 }
 
 export function eligibleCategoryHabits(category, habits) {

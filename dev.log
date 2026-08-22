@@ -1,26 +1,16 @@
 
-  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m519[22m[2m[0m ms[22m
+> grind@1.0.0 dev
+> vite
 
-  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+Port 5173 is in use, trying another one...
+Port 5174 is in use, trying another one...
+Port 5175 is in use, trying another one...
+Port 5176 is in use, trying another one...
+Port 5177 is in use, trying another one...
+Port 5178 is in use, trying another one...
+Port 5179 is in use, trying another one...
+
+  [32m[1mVITE[22m v6.4.3[39m  [2mready in [0m[1m598[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5180[22m/[39m
 [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
-[2m00:58:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css, /src/pages/Stats.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx[22m
-[2m00:58:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css, /src/pages/Stats.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx[22m
-[2m00:58:23[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
-[2m00:58:28[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
-[2m00:58:32[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/components/CelebrationModal.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/components/HabitModal.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/EmptyState.jsx, /src/components/MonthlyGrid.jsx, /src/components/HabitRow.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:58:38[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/components/CelebrationModal.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/components/HabitModal.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/EmptyState.jsx, /src/components/MonthlyGrid.jsx, /src/components/HabitRow.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:58:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/HabitRow.jsx, /src/index.css[22m
-[2m00:58:44[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/components/CelebrationModal.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/components/HabitModal.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/EmptyState.jsx, /src/components/MonthlyGrid.jsx, /src/components/HabitRow.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:58:50[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/components/CelebrationModal.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/components/HabitModal.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/EmptyState.jsx, /src/components/MonthlyGrid.jsx, /src/components/HabitRow.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:58:53[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/HabitModal.jsx, /src/index.css[22m
-[2m00:58:57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/MonthlyGrid.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:58:59[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HabitDetail.jsx, /src/index.css[22m
-[2m00:59:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HabitDetail.jsx, /src/index.css[22m
-[2m00:59:03[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HabitDetail.jsx, /src/index.css[22m
-[2m00:59:06[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/HabitDetail.jsx, /src/index.css[22m
-[2m00:59:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/MonthlyGrid.jsx, /src/index.css[22m
-[2m00:59:11[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/MonthlyGrid.jsx, /src/index.css[22m
-[2m00:59:13[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Stats.jsx, /src/index.css[22m
-[2m00:59:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/pages/Stats.jsx, /src/components/CelebrationModal.jsx, /src/pages/Habits.jsx, /src/components/DeloadModal.jsx, /src/pages/Settings.jsx, /src/components/ToastContainer.jsx, /src/components/HabitModal.jsx, /src/pages/Dashboard.jsx, /src/pages/HabitDetail.jsx, /src/components/EmptyState.jsx, /src/components/MonthlyGrid.jsx, /src/components/HabitRow.jsx, /src/components/CompletionChart.jsx[22m
-[2m00:59:17[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.jsx, /src/index.css[22m
-[2m00:59:20[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.jsx, /src/index.css[22m

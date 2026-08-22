@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import ProgressRing from './ProgressRing.jsx'
 import { useT } from '../i18n/index.js'
-import { fmtShort } from '../logic/dates.js'
+import { fmtShort, freqKind } from '../logic/dates.js'
 import { habitState } from '../logic/state.js'
 
 function toneFor(id) {
@@ -26,8 +26,14 @@ export default function HabitRow({ habit, entry, pct, state, atRisk = false, nud
   const met = s === 'met' || s === 'above_standard' || s === 'standard_raised'
   const isBinary = habit.tipo === 'binario' || isOnetime
 
-  const unit = habit.unidade ? ` ${habit.unidade.trim()}` : habit.tipo === 'duracao' ? ' min' : ''
-  const freq = habit.frequencia === 'diaria' ? t('habitRow.daily') : t('habitRow.perWeek', habit.frequencia.length)
+  const unit = habit.unidade ? ` ${String(habit.unidade).trim()}` : habit.tipo === 'duracao' ? ' min' : ''
+  const frequencyKind = freqKind(habit)
+  const freq =
+    frequencyKind === 'daily'
+      ? t('habitRow.daily')
+      : frequencyKind === 'weekly'
+        ? t('habitRow.perWeek', Array.isArray(habit.frequencia) ? habit.frequencia.length : 0)
+        : ''
 
   const valueLine = (() => {
     if (isOnetime) return t('habitRow.onetimeDue', fmtShort(habit.data_prazo, tList('months')))
@@ -48,7 +54,17 @@ export default function HabitRow({ habit, entry, pct, state, atRisk = false, nud
   return (
     <motion.div
       layout
+      role="button"
+      tabIndex={0}
+      aria-label={habit.nome}
       onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpen()
+        }
+      }}
       whileTap={{ scale: 0.985 }}
       className={`relative cursor-pointer rounded-2xl border px-3.5 py-3 ${isOnetime ? 'border-dashed' : ''}`}
       style={{

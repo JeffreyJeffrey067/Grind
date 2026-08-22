@@ -69,12 +69,17 @@ export const useAuth = create((set, get) => ({
       }
     })
 
-    const { data } = await supabase.auth.getSession()
-    if (data.session) {
-      set({ session: data.session, user: data.session.user })
-      await get().loadProfile(data.session.user.id)
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (data.session) {
+        set({ session: data.session, user: data.session.user })
+        await get().loadProfile(data.session.user.id)
+      }
+    } catch {
+      /* auth boot must never hang: the app keeps working with a null user */
+    } finally {
+      set({ initializing: false })
     }
-    set({ initializing: false })
   },
 
   async loadProfile(userId) {
@@ -175,8 +180,11 @@ export const useAuth = create((set, get) => ({
   },
 
   async signOut() {
-    if (isConfigured() && supabase) await supabase.auth.signOut()
-    set({ user: null, profile: null, preferences: null, session: null, localMode: false })
+    try {
+      if (isConfigured() && supabase) await supabase.auth.signOut()
+    } finally {
+      set({ user: null, profile: null, preferences: null, session: null, localMode: false })
+    }
   },
 
   async updateProfile(patch) {

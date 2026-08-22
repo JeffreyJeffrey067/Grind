@@ -39,9 +39,11 @@ export default function CompletionChart({ habits, entries, today }) {
         <div className="flex rounded-full border border-line bg-panel p-0.5">
           {[7, 30].map((r) => (
             <button
+              type="button"
               key={r}
               onClick={() => setRange(r)}
-              className={`tap rounded-full px-3 py-1 text-xs font-bold transition ${
+              aria-pressed={range === r}
+              className={`tap min-h-11 rounded-full px-3 py-1 text-xs font-bold transition ${
                 range === r ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
               }`}
             >
