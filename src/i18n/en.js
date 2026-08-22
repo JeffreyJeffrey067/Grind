@@ -18,12 +18,12 @@ export default {
 
   dashboard: {
     greeting: [
-      { line: 'Execute.', sub: 'The standard is set. Now fucking prove it.' },
-      { line: 'Hold the line.', sub: 'Today is a contract, not a mood.' },
-      { line: 'No excuses.', sub: "You said you'd do it. So fucking do the work." },
-      { line: 'Finish the fucking job.', sub: 'No motivation. Just execution.' },
-      { line: 'Stop negotiating.', sub: 'The deal was already made.' },
-      { line: 'Return to work.', sub: 'Yesterday is done. Today is another fight.' },
+      { line: 'Move your fucking ass.', sub: 'The standard is set. Do the work or admit you won\'t.' },
+      { line: 'No fucking excuses today.', sub: 'Feelings are worth zero. Output is everything.' },
+      { line: 'Do the fucking work.', sub: 'You know exactly what needs doing. So why the fuck are you still looking at this?' },
+      { line: 'Finish the fucking job.', sub: 'No talk. No hesitation. Work. Now.' },
+      { line: 'Stop negotiating.', sub: 'The deal is done. Now deliver, or don\'t. Pick one.' },
+      { line: 'Again, motherfucker.', sub: 'Yesterday ended. Today begins. Tomorrow is the same.' },
     ],
     completed: 'Met',
     progress: 'Adherence',
@@ -33,12 +33,12 @@ export default {
     todayLabel: 'The contract',
     commitmentsMet: 'commitments met',
     contractClosed: 'Contract closed.',
-    belowStandardSummary: (n) => `${n} below standard`,
-    briefingClosed: 'Contract closed. Good. Tomorrow we run it back.',
-    briefingAtRisk: 'Streak on the line. Don\'t fuck it up.',
+    belowStandardSummary: (n) => `${n} below standard — no, that\'s not enough`,
+    briefingClosed: 'Contract closed. Tomorrow, another fight.',
+    briefingAtRisk: 'Streak on the line. One day and you\'ve fucked everything you built.',
     briefingBelow: 'Not enough. You know what\'s missing. Do the fucking work.',
-    briefingOneLeft: 'One left. Finish it.',
-    briefingPartial: (n) => `${n} to go. Fucking execute.`,
+    briefingOneLeft: 'One thing left. One. Don\'t fuck it up.',
+    briefingPartial: (n) => `${n} to go. No fucking excuse.`,
     fullDays: 'Full days',
     chartTitle: 'Daily execution',
     chart7: '7 days',
@@ -48,7 +48,7 @@ export default {
     onetimeToday: 'Due today',
     atRisk: (n) => `${n} streak${n === 1 ? '' : 's'} on the line`,
     readyUp: (n) => `${n} habit${n === 1 ? '' : 's'} close to a raise`,
-    completeToday: 'Hold the line',
+    completeToday: 'Hold the fucking line',
     levelUp: 'Raise it',
   },
 
@@ -61,13 +61,13 @@ export default {
     unmarkDone: 'Unmark today',
     onetime: 'One-time task',
     onetimeDue: (d) => `Due ${d}`,
-    atRisk: 'Streak on the line',
+    atRisk: 'Streak on the line — don\'t fuck it up',
     atRiskAction: 'Meet it or lose it',
     levelUp: (n) => `${n} more to earn the raise`,
-    belowStandard: 'Not enough.',
-    aboveStandard: 'More than required.',
-    standardRaised: 'You earned the raise.',
-    recovery: 'Recovery ordered.',
+    belowStandard: 'Not enough. And you know it.',
+    aboveStandard: 'Above the standard. Keep it.',
+    standardRaised: 'You earned the raise. Now prove it wasn\'t luck.',
+    recovery: 'Recovery. The standard dropped, you didn\'t.',
   },
 
   categories: {
@@ -105,12 +105,12 @@ export default {
     activeAria: 'Active',
     reorderAria: 'Reorder',
     goals: 'Goals',
-    goalsEmpty: 'No goals. Ambition without a deadline is bullshit.',
+    goalsEmpty: 'No goals. Ambition without a deadline is worth fuck all.',
   },
 
   stats: {
     title: 'Progress',
-    subtitle: 'Evidence over emotion.',
+    subtitle: 'Evidence over emotion. Always.',
     week: 'Week',
     today: 'Today',
     best: 'Best streak',
@@ -120,7 +120,7 @@ export default {
     down: (n) => `▼ ${n}`,
     same: '— flat. Same as last week.',
     streakLine: (cur, best) => `Streak ${cur} · best ${best}`,
-    empty: 'No evidence. No standard, nothing to fucking measure.',
+    empty: 'No evidence. No standard means nothing. Period.',
   },
 
   detail: {
@@ -135,7 +135,7 @@ export default {
     markDone: 'Mark met today',
     doneToday: '✓ Met today',
     adjTitle: 'Standard adjustments',
-    adjEmpty: "Empty. The standard rises or falls on what you do — not the bullshit you say.",
+    adjEmpty: 'Empty. The standard answers to what you do — not the bullshit you promise.',
     prevMonth: 'Previous month',
     todayBtn: 'Today',
     noteLabel: 'Note',
@@ -148,13 +148,13 @@ export default {
     goalLabel: 'Goal',
     streakAtRisk: "Streak on the line. Don't fuck it up.",
     overloadNudge: (n) => `${n} more successful session${n === 1 ? '' : 's'} to earn a raise`,
-    stateWaiting: 'Waiting on you. Move your ass.',
+    stateWaiting: 'Waiting on you. I don\'t have all fucking day.',
     stateMet: "You met it. That's the fucking job.",
-    stateAbove: 'More than required.',
-    stateBelow: 'Not fucking enough.',
+    stateAbove: 'Above the standard. Now fucking hold it.',
+    stateBelow: 'Not fucking enough. Nowhere near.',
     stateRaised: 'Raise earned. Now fucking hold it.',
-    stateRecovery: "Recovery. The standard dropped. You didn't.",
-    belowAction: "Log the rest. Or adjust. Don't call halfway a fucking win.",
+    stateRecovery: 'Recovery. The standard dropped. You didn\'t.',
+    belowAction: "Log the rest. Or adjust. Don't you dare call halfway a fucking win.",
   },
 
   modal: {
@@ -238,17 +238,17 @@ export default {
 
   deload: {
     title: 'Recovery ordered',
-    sub: 'The standard is outrunning you. Lower it, recover, come back.',
+    sub: 'Your standard is getting away from you. Lower the fucking thing, recover, come back.',
     avg: (avg, delta) => `Avg completion: ${avg}% · ${delta <= 0 ? '' : '+'}${delta}% vs last week`,
     metaLine: (a, b) => `Standard: ${a} → ${b}`,
     accept: 'Lower it. Recover. Come the fuck back.',
-    decline: "Hold it. Don't fucking lower it.",
+    decline: 'Hold. Lowering is quitting, motherfucker.',
   },
 
   celebration: {
     streakLabel: 'day streak',
     newBest: 'Personal best',
-    sub: "Evidence is compounding. Don't let the standard slip.",
+    sub: "Evidence is compounding. Don't fuck it up now.",
     go: 'Dismiss',
   },
 
@@ -371,7 +371,7 @@ export default {
     streakTitle: 'Streak on the line',
     streakBody: (names) => `${names.join(', ')} ${names.length === 1 ? 'needs' : 'need'} you. Don't fuck up the streak.`,
     overloadTitle: 'Standard raise close',
-    overloadBody: (names) => `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} close to a higher standard. Push it.`,
+    overloadBody: (names) => `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} close to a raise. Don't fucking stop now.`,
   },
 
   coach: {
