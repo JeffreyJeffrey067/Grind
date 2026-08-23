@@ -8,11 +8,10 @@ const UPSTREAM_TIMEOUT_MS = 15000
 // while giving the model breathing room to avoid truncation at the very end.
 const MAX_OUTPUT_TOKENS = 768
 
-// Production-safe logging: never log API keys, tokens, or personal data.
+// All logs route through console.error — Vercel Function Logs only capture stderr.
 function safeLog(level, msg, meta = {}) {
-  const entry = { ts: new Date().toISOString(), msg, ...meta }
-  const method = console[level] || console.error
-  method(JSON.stringify(entry))
+  const entry = { ts: new Date().toISOString(), level, msg, ...meta }
+  console.error(JSON.stringify(entry))
 }
 
 function readBody(req) {
@@ -42,6 +41,9 @@ function respond(res, status, payload) {
 async function callGroq(model, apiKey, messages, signal) {
   const groq = new Groq({ apiKey, timeout: UPSTREAM_TIMEOUT_MS })
 
+  // Guaranteed diagnostic — before the call
+  console.error(JSON.stringify({ ts: new Date().toISOString(), level: 'error', msg: 'groq-call-start', model }))
+
   const completion = await groq.chat.completions.create(
     {
       messages,
@@ -51,6 +53,9 @@ async function callGroq(model, apiKey, messages, signal) {
     },
     { signal },
   )
+
+  // Guaranteed diagnostic — after the call
+  console.error(JSON.stringify({ ts: new Date().toISOString(), level: 'error', msg: 'groq-call-end', model, ok: true, choices_count: completion?.choices?.length, finish_reason: completion?.choices?.[0]?.finish_reason || 'none' }))
 
   // Per-model deep diagnostic — never log secrets or user data
   const choice = completion?.choices?.[0]
