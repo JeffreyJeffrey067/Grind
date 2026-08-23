@@ -275,17 +275,22 @@ export default function Settings() {
       </div>
 
       {import.meta.env.VITE_SUPPORT_URL && (
-        <div className="card mt-4">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.support')}</span>
-          <p className="mt-1 text-xs text-zinc-500">{t('settings.supportDesc')}</p>
-          <a
-            href={import.meta.env.VITE_SUPPORT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-outline-brand mt-3 w-full block text-center"
-          >
-            {t('settings.supportBtn')}
-          </a>
+        <div className="mt-5 overflow-hidden rounded-2xl border border-amber-400/15 bg-amber-400/[0.03] p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 text-xl">☕</span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-extrabold tracking-tight text-zinc-100">{t('settings.support')}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{t('settings.supportDesc')}</p>
+              <a
+                href={import.meta.env.VITE_SUPPORT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap mt-3 inline-flex h-10 items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 text-xs font-bold text-amber-200 transition hover:border-amber-400/50 hover:bg-amber-400/20"
+              >
+                {t('settings.supportBtn')}
+              </a>
+            </div>
+          </div>
         </div>
       )}
 

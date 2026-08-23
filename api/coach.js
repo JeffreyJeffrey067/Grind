@@ -1,15 +1,10 @@
-import { COACH_SYSTEM_PROMPT, buildCoachPrompt, extractGeminiText, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
+import Groq from 'groq-sdk'
+import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-const FALLBACK_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash']
-const UPSTREAM_TIMEOUT_MS = 12000
-// Coach responses target 60-140 words (~200-300 tokens); 1024 leaves room for
-// longer weekly/ask answers without risking a MAX_TOKENS cut-off.
+const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
+const FALLBACK_MODEL = 'openai/gpt-oss-20b'
+const UPSTREAM_TIMEOUT_MS = 15000
 const MAX_OUTPUT_TOKENS = 1024
-
-function geminiUrl(model, key) {
-  return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`
-}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -32,24 +27,29 @@ function respond(res, status, payload) {
   res.end(JSON.stringify(payload))
 }
 
-async function callGemini(model, key, geminiBody, signal) {
-  const upstream = await fetch(geminiUrl(model, key), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(geminiBody),
-    signal,
-  })
-  if (!upstream.ok) {
-    if (upstream.status === 429) return { retry: false, code: 'rate-limit' }
-    if (upstream.status === 404) return { retry: true, code: 'upstream' }
-    return { retry: false, code: 'upstream' }
-  }
-  const data = await upstream.json()
-  const extracted = extractGeminiText(data)
-  if (!extracted || extracted.truncated) {
+async function callGroq(model, apiKey, messages, signal) {
+  const groq = new Groq({ apiKey, timeout: UPSTREAM_TIMEOUT_MS })
+
+  const completion = await groq.chat.completions.create(
+    {
+      messages,
+      model,
+      temperature: 0.6,
+      max_tokens: MAX_OUTPUT_TOKENS,
+    },
+    { signal },
+  )
+
+  const text = completion?.choices?.[0]?.message?.content
+  if (!text || !text.trim()) {
     return { retry: true, code: 'invalid' }
   }
-  return { retry: false, ok: true, text: extracted.text }
+
+  const truncated =
+    completion.choices[0].finish_reason === 'length' ||
+    completion.choices[0].finish_reason === 'max_tokens'
+
+  return { retry: false, ok: true, text: text.trim(), truncated }
 }
 
 export default async function handler(req, res) {
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
 
   let body
   try {
-    body = JSON.parse(await readBody(req) || '{}')
+    body = JSON.parse((await readBody(req)) || '{}')
   } catch {
     respond(res, 400, { ok: false, error: 'bad-request' })
     return
@@ -90,45 +90,82 @@ export default async function handler(req, res) {
     return
   }
 
-  const key = process.env.GEMINI_API_KEY
+  const key = process.env.GROQ_API_KEY
   if (!key) {
     respond(res, 503, { ok: false, error: 'no-key' })
     return
   }
 
-  const userPrompt = buildCoachPrompt({ type, context, question: cleanQuestion, lang: lang === 'pt' ? 'pt' : 'en' })
-  const geminiBody = {
-    systemInstruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
-    contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: MAX_OUTPUT_TOKENS },
-  }
+  const userPrompt = buildCoachPrompt({
+    type,
+    context,
+    question: cleanQuestion,
+    lang: lang === 'pt' ? 'pt' : 'en',
+  })
+
+  const messages = [
+    { role: 'system', content: COACH_SYSTEM_PROMPT },
+    { role: 'user', content: userPrompt },
+  ]
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS)
+
   try {
-    const models = [MODEL, ...FALLBACK_MODELS]
+    const models = [PRIMARY_MODEL, FALLBACK_MODEL]
     let lastCode = 'upstream'
+
     for (const model of models) {
-      const result = await callGemini(model, key, geminiBody, ctrl.signal)
-      if (result.ok) {
-        respond(res, 200, { ok: true, text: result.text })
+      try {
+        const result = await callGroq(model, key, messages, ctrl.signal)
+        if (result.ok) {
+          respond(res, 200, { ok: true, text: result.text })
+          clearTimeout(timer)
+          return
+        }
+        if (!result.retry) {
+          respond(res, 502, { ok: false, error: result.code })
+          clearTimeout(timer)
+          return
+        }
+        lastCode = result.code
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          respond(res, 504, { ok: false, error: 'timeout' })
+          clearTimeout(timer)
+          return
+        }
+        // Groq SDK throws APIError / APIConnectionError with status
+        const status = e?.status || e?.statusCode
+        if (status === 401 || status === 403) {
+          respond(res, 502, { ok: false, error: 'upstream' })
+          clearTimeout(timer)
+          return
+        }
+        if (status === 429) {
+          respond(res, 429, { ok: false, error: 'rate-limit' })
+          clearTimeout(timer)
+          return
+        }
+        // Other errors — retry with fallback if this was the primary model
+        if (model === PRIMARY_MODEL) {
+          lastCode = 'upstream'
+          continue
+        }
+        console.error(`[coach] Groq error for model ${model}:`, e?.message || e)
+        respond(res, 502, { ok: false, error: 'upstream' })
         clearTimeout(timer)
         return
       }
-      if (!result.retry) {
-        const codes = { 'rate-limit': 429, 'upstream': 502, 'invalid': 502 }
-        respond(res, codes[result.code] || 502, { ok: false, error: result.code })
-        clearTimeout(timer)
-        return
-      }
-      lastCode = result.code
     }
+
     respond(res, 502, { ok: false, error: lastCode })
   } catch (e) {
     if (e && e.name === 'AbortError') {
       respond(res, 504, { ok: false, error: 'timeout' })
       return
     }
+    console.error('[coach] Unexpected error:', e?.message || e)
     respond(res, 502, { ok: false, error: 'upstream' })
   } finally {
     clearTimeout(timer)

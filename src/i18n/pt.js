@@ -305,9 +305,9 @@ export default {
     exported: 'Backup exportado.',
     imported: 'Backup importado com sucesso.',
     importError: 'Ficheiro de backup inválido.',
-    support: 'Apoiar o Grind',
-    supportDesc: 'O Grind é gratuito. Se quiseres apoiar, o link está aqui. Zero pressão.',
-    supportBtn: 'Apoiar',
+    support: 'Gostas do Grind?',
+    supportDesc: 'O Grind é gratuito. Se te está a ajudar e quiseres apoiar o trabalho por trás dele, podes deixar um café. Zero pressão.',
+    supportBtn: 'Comprar-me um café',
   },
 
   onboarding: {
