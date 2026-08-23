@@ -1,6 +1,8 @@
 import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { RequireGuest, OnboardingGate, AppGate } from './components/guards.jsx'
 import AuthBootstrap from './components/AuthBootstrap.jsx'
 import LoadingScreen from './components/LoadingScreen.jsx'
@@ -27,6 +29,8 @@ function LazyPage({ Component }) {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
+      <Analytics />
+      <SpeedInsights />
       <AuthBootstrap />
       <Routes>
         <Route path="/" element={<LazyPage Component={Landing} />} />
