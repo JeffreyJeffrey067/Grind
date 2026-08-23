@@ -10,6 +10,16 @@ export default function UpdatePassword() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [mismatch, setMismatch] = useState(null)
+  const [pwWarning, setPwWarning] = useState(null)
+
+  function checkPasswordSpaces(val) {
+    setPassword(val)
+    if (val.length > 0 && val.length !== val.trim().length) {
+      setPwWarning('Password has leading or trailing spaces. This may prevent login later.')
+    } else {
+      setPwWarning(null)
+    }
+  }
 
   if (!user) {
     return (
@@ -53,13 +63,16 @@ export default function UpdatePassword() {
             required
             value={password}
             onChange={(e) => {
-              setPassword(e.target.value)
+              checkPasswordSpaces(e.target.value)
               clearError()
               setMismatch(null)
             }}
             className={inputCls}
             placeholder="At least 6 characters"
           />
+          {pwWarning && (
+            <p className="mt-1.5 text-[11px] font-semibold text-amber-400">{pwWarning}</p>
+          )}
         </div>
         <div>
           <label htmlFor="confirm-password" className="mb-1.5 block text-xs font-semibold text-zinc-400">

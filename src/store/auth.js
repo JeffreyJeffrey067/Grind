@@ -39,6 +39,20 @@ function setOnboardingCache(completed) {
   }
 }
 
+function logAuthEvent(event, meta = {}) {
+  try {
+    const safe = { event }
+    if (meta.pwLen !== undefined) safe.pwLen = meta.pwLen
+    if (meta.hasLeadingSpace !== undefined) safe.hasLeadingSpace = meta.hasLeadingSpace
+    if (meta.hasTrailingSpace !== undefined) safe.hasTrailingSpace = meta.hasTrailingSpace
+    if (meta.emailDomain !== undefined) safe.emailDomain = meta.emailDomain
+    if (meta.result !== undefined) safe.result = meta.result
+    if (meta.errorCode !== undefined) safe.errorCode = meta.errorCode
+    if (meta.errorMsg !== undefined) safe.errorMsg = meta.errorMsg
+    console.error(JSON.stringify(safe))
+  } catch { /* never let logging break auth */ }
+}
+
 export function friendlyAuthError(err) {
   if (!err) return null
   const msg = String(err.message || '').toLowerCase()
@@ -159,8 +173,19 @@ export const useAuth = create((set, get) => ({
       set({ error: 'Cloud accounts are not configured on this build.' })
       return { ok: false }
     }
+    logAuthEvent('signin-attempt', {
+      pwLen: password.length,
+      hasLeadingSpace: password.length > 0 && (password[0] === ' ' || password[0] === '\n' || password[0] === '\r'),
+      hasTrailingSpace: password.length > 0 && (password[password.length - 1] === ' ' || password[password.length - 1] === '\n' || password[password.length - 1] === '\r'),
+      emailDomain: (email || '').split('@')[1] || 'none',
+    })
     set({ loading: true, error: null })
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    logAuthEvent('signin-result', {
+      result: error ? 'fail' : 'ok',
+      errorCode: error ? 'supabase-error' : undefined,
+      errorMsg: error ? String(error.message || '') : undefined,
+    })
     if (error || !data.user) {
       set({ loading: false, error: friendlyAuthError(error) })
       return { ok: false }
@@ -176,11 +201,22 @@ export const useAuth = create((set, get) => ({
       set({ error: 'Cloud accounts are not configured on this build.' })
       return { ok: false }
     }
+    logAuthEvent('signup-attempt', {
+      pwLen: password.length,
+      hasLeadingSpace: password.length > 0 && (password[0] === ' ' || password[0] === '\n' || password[0] === '\r'),
+      hasTrailingSpace: password.length > 0 && (password[password.length - 1] === ' ' || password[password.length - 1] === '\n' || password[password.length - 1] === '\r'),
+      emailDomain: (email || '').split('@')[1] || 'none',
+    })
     set({ loading: true, error: null })
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { display_name: displayName } },
+    })
+    logAuthEvent('signup-result', {
+      result: error ? 'fail' : 'ok',
+      errorCode: error ? 'supabase-error' : undefined,
+      errorMsg: error ? String(error.message || '') : undefined,
     })
     if (error) {
       set({ loading: false, error: friendlyAuthError(error) })
@@ -198,10 +234,18 @@ export const useAuth = create((set, get) => ({
 
   async resetPassword(email) {
     if (!isConfigured() || !supabase) return { ok: false }
+    logAuthEvent('reset-password-attempt', {
+      emailDomain: (email || '').split('@')[1] || 'none',
+    })
     set({ loading: true, error: null })
     const redirectTo =
       typeof window !== 'undefined' ? `${window.location.origin}/update-password` : undefined
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+    logAuthEvent('reset-password-result', {
+      result: error ? 'fail' : 'ok',
+      errorCode: error ? 'supabase-error' : undefined,
+      errorMsg: error ? String(error.message || '') : undefined,
+    })
     set({ loading: false })
     if (error) set({ error: friendlyAuthError(error) })
     return { ok: !error }
@@ -209,8 +253,18 @@ export const useAuth = create((set, get) => ({
 
   async updatePassword(newPassword) {
     if (!isConfigured() || !supabase) return { ok: false }
+    logAuthEvent('update-password-attempt', {
+      pwLen: newPassword.length,
+      hasLeadingSpace: newPassword.length > 0 && (newPassword[0] === ' ' || newPassword[0] === '\n' || newPassword[0] === '\r'),
+      hasTrailingSpace: newPassword.length > 0 && (newPassword[newPassword.length - 1] === ' ' || newPassword[newPassword.length - 1] === '\n' || newPassword[newPassword.length - 1] === '\r'),
+    })
     set({ loading: true, error: null })
     const { error } = await supabase.auth.updateUser({ password: newPassword })
+    logAuthEvent('update-password-result', {
+      result: error ? 'fail' : 'ok',
+      errorCode: error ? 'supabase-error' : undefined,
+      errorMsg: error ? String(error.message || '') : undefined,
+    })
     set({ loading: false })
     if (error) set({ error: friendlyAuthError(error) })
     return { ok: !error }

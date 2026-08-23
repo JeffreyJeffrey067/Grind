@@ -12,6 +12,16 @@ export default function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmed, setConfirmed] = useState(false)
+  const [pwWarning, setPwWarning] = useState(null)
+
+  function checkPasswordSpaces(val) {
+    setPassword(val)
+    if (val.length > 0 && val.length !== val.trim().length) {
+      setPwWarning('Password has leading or trailing spaces. This may prevent login later.')
+    } else {
+      setPwWarning(null)
+    }
+  }
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -93,12 +103,15 @@ export default function Signup() {
             minLength={6}
             value={password}
             onChange={(e) => {
-              setPassword(e.target.value)
+              checkPasswordSpaces(e.target.value)
               clearError()
             }}
             className={inputCls}
             placeholder="At least 6 characters"
           />
+          {pwWarning && (
+            <p className="mt-1.5 text-[11px] font-semibold text-amber-400">{pwWarning}</p>
+          )}
         </div>
 
         <AuthError error={error} />

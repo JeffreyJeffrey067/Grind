@@ -17,7 +17,7 @@ export default function Settings() {
   const { t } = useT()
   const lang = useLang((s) => s.lang)
   const setLang = useLang((s) => s.setLang)
-  const { user, profile, preferences, updateProfile, updatePreferences, signOut, localMode } = useAuth()
+  const { user, profile, preferences, updateProfile, updatePreferences, signOut, localMode, updatePassword } = useAuth()
   const reminderTime = useSettings((s) => s.reminderTime)
   const setReminderTime = useSettings((s) => s.setReminderTime)
   const notificationsEnabled = useSettings((s) => s.notificationsEnabled)
@@ -39,6 +39,45 @@ export default function Settings() {
   const [profileMsg, setProfileMsg] = useState(null)
   const [syncState, setSyncState] = useState({ syncing: false, last: null, ok: null })
   const [showInstallGuide, setShowInstallGuide] = useState(false)
+
+  // --- change password ---
+  const [pwNew, setPwNew] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
+  const [pwMsg, setPwMsg] = useState(null)
+  const [pwBusy, setPwBusy] = useState(false)
+  const [pwWarning, setPwWarning] = useState(null)
+
+  function checkPwSpaces(val) {
+    setPwNew(val)
+    if (val.length > 0 && val.length !== val.trim().length) {
+      setPwWarning('Password has leading or trailing spaces. This may prevent login later.')
+    } else {
+      setPwWarning(null)
+    }
+  }
+
+  async function onChangePassword() {
+    setPwMsg(null)
+    if (pwNew.length < 6) {
+      setPwMsg('pw-too-short')
+      return
+    }
+    if (pwNew !== pwConfirm) {
+      setPwMsg('pw-mismatch')
+      return
+    }
+    setPwBusy(true)
+    const { ok } = await updatePassword(pwNew)
+    setPwBusy(false)
+    if (ok) {
+      setPwMsg('pw-ok')
+      setPwNew('')
+      setPwConfirm('')
+      setPwWarning(null)
+    } else {
+      setPwMsg('pw-fail')
+    }
+  }
 
   async function onSaveProfile() {
     setProfileMsg(null)
@@ -205,6 +244,50 @@ export default function Settings() {
           <div className="mt-4 rounded-xl bg-panel2 px-3 py-2.5 text-xs text-zinc-500">
             <span className="block truncate font-semibold text-zinc-300">{user.email}</span>
             {localMode && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-gold">{t('settings.localMode')}</span>}
+          </div>
+        )}
+
+        {user && !localMode && (
+          <div className="mt-4 border-t border-line pt-4">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">Change password</span>
+            <div className="mt-3 space-y-3">
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={pwNew}
+                onChange={(e) => checkPwSpaces(e.target.value)}
+                placeholder="New password"
+                className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
+                style={{ colorScheme: 'dark' }}
+              />
+              {pwWarning && (
+                <p className="text-[11px] font-semibold text-amber-400">{pwWarning}</p>
+              )}
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={pwConfirm}
+                onChange={(e) => setPwConfirm(e.target.value)}
+                placeholder="Confirm new password"
+                className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
+                style={{ colorScheme: 'dark' }}
+              />
+              <button className="btn-outline-brand w-full text-xs" onClick={onChangePassword} disabled={pwBusy}>
+                {pwBusy ? '…' : 'UPDATE PASSWORD'}
+              </button>
+              {pwMsg === 'pw-ok' && (
+                <p className="text-center text-xs font-bold text-emerald-400">Password updated</p>
+              )}
+              {pwMsg === 'pw-too-short' && (
+                <p className="text-center text-xs font-bold text-rose-400">Password must be at least 6 characters.</p>
+              )}
+              {pwMsg === 'pw-mismatch' && (
+                <p className="text-center text-xs font-bold text-rose-400">Passwords do not match.</p>
+              )}
+              {pwMsg === 'pw-fail' && (
+                <p className="text-center text-xs font-bold text-rose-400">Failed to update password. Try again.</p>
+              )}
+            </div>
           </div>
         )}
       </div>

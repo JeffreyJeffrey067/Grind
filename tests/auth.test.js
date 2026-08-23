@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 
 let configured = true
@@ -204,5 +204,76 @@ describe('onboarding persistence regression', () => {
     await useAuth.getState().init()
     expect(useAuth.getState().profile).not.toBeNull()
     expect(useAuth.getState().profile.onboarding_completed).toBe(false)
+  })
+})
+
+// ── REGRESSION: password space detection & safe logging ──
+
+describe('auth store — safe logging never exposes password', () => {
+  let logs
+  let origError
+  beforeEach(async () => {
+    await reset()
+    logs = []
+    origError = console.error
+    console.error = (s) => logs.push(String(s))
+  })
+  afterEach(() => {
+    console.error = origError
+  })
+
+  it('signIn logs pwLen and space flags but never the password itself', async () => {
+    await useAuth.getState().signIn('ana@grind.app', ' secret123 ')
+    const joined = logs.join(' ')
+    expect(joined).not.toContain('secret123')
+    expect(joined).not.toContain(' secret123')
+    expect(joined).toContain('"pwLen":11')
+    expect(joined).toContain('"hasLeadingSpace":true')
+    expect(joined).toContain('"hasTrailingSpace":true')
+    expect(joined).toContain('"emailDomain":"grind.app"')
+  })
+
+  it('signUp logs pwLen and space flags but never the password', async () => {
+    await useAuth.getState().signUp('c@grind.app', 'mysecret', 'Carlos')
+    const joined = logs.join(' ')
+    expect(joined).not.toContain('mysecret')
+    expect(joined).toContain('"signup-attempt"')
+    expect(joined).toContain('"pwLen":8')
+    expect(joined).toContain('"hasLeadingSpace":false')
+    expect(joined).toContain('"hasTrailingSpace":false')
+  })
+
+  it('updatePassword logs pwLen and space flags but never the actual password', async () => {
+    await useAuth.getState().updatePassword('  p@ss  ')
+    const joined = logs.join(' ')
+    expect(joined).not.toContain('p@ss')
+    expect(joined).not.toContain('  p@ss  ')
+    expect(joined).toContain('"pwLen":8')
+    expect(joined).toContain('"hasLeadingSpace":true')
+    expect(joined).toContain('"hasTrailingSpace":true')
+  })
+
+  it('resetPassword never logs the email address, only the domain', async () => {
+    await useAuth.getState().resetPassword('someone@gmail.com')
+    const joined = logs.join(' ')
+    expect(joined).not.toContain('someone')
+    expect(joined).not.toContain('someone@gmail.com')
+    expect(joined).toContain('"emailDomain":"gmail.com"')
+  })
+
+  it('signIn with trailing space logs both space flags correctly', async () => {
+    // Simulate password copied from clipboard with trailing newline
+    await useAuth.getState().signIn('ana@grind.app', 'correcthorse\n')
+    const joined = logs.join(' ')
+    expect(joined).toContain('"hasTrailingSpace":true')
+    expect(joined).not.toContain('correcthorse')
+  })
+
+  it('updatePassword result logs success/failure without exposing credentials', async () => {
+    await useAuth.getState().updatePassword('a-good-password')
+    const joined = logs.join(' ')
+    expect(joined).toContain('"event":"update-password-result"')
+    expect(joined).toContain('"result":"ok"')
+    expect(joined).not.toContain('a-good-password')
   })
 })
