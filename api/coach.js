@@ -27,6 +27,9 @@ function readBody(req) {
     })
     req.on('end', () => resolve(data))
     req.on('error', reject)
+  }).catch((e) => {
+    safeLog('error', 'readbody-failed', { msg: e?.message || String(e) })
+    throw e
   })
 }
 
@@ -44,24 +47,42 @@ async function callGroq(model, apiKey, messages, signal) {
       messages,
       model,
       temperature: 0.6,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
     },
     { signal },
   )
 
+  // Per-model deep diagnostic — never log secrets or user data
   const choice = completion?.choices?.[0]
   const finishReason = choice?.finish_reason || 'none'
-  const text = choice?.message?.content
+  const msg = choice?.message
+  const rawContent = msg?.content
+  const reasoningContent = msg?.reasoning
+  const contentLen = typeof rawContent === 'string' ? rawContent.length : (rawContent === null ? 'null' : typeof rawContent)
+  const choicesLen = completion?.choices?.length
 
-  safeLog('info', `groq-response`, {
-    model,
+  safeLog('info', 'groq-response-detail', {
+    model_requested: model,
+    model_actual: completion?.model || 'missing',
+    completion_id: completion?.id || 'missing',
+    completion_object: completion?.object || 'missing',
+    choices_len: choicesLen,
     finish_reason: finishReason,
-    content_len: typeof text === 'string' ? text.length : null,
-    content_type: typeof text,
+    msg_keys: msg ? Object.keys(msg).join(',') : 'none',
+    content_type: typeof rawContent,
+    content_is_null: rawContent === null,
+    content_is_undefined: rawContent === undefined,
+    content_len: contentLen,
+    content_preview: typeof rawContent === 'string' && rawContent.length > 0 ? rawContent.substring(0, 80) : (rawContent === null ? 'NULL' : (rawContent === undefined ? 'UNDEFINED' : '(empty string)')),
+    reasoning_len: typeof reasoningContent === 'string' ? reasoningContent.length : (reasoningContent === null ? 'null' : 'absent'),
+    has_tool_calls: !!(msg?.tool_calls),
+    has_function_call: !!(msg?.function_call),
+    usage: completion?.usage ? `${completion.usage.prompt_tokens}/${completion.usage.completion_tokens}/${completion.usage.total_tokens}` : 'none',
   })
 
+  const text = rawContent
   if (!text || !text.trim()) {
-    safeLog('warn', `groq-empty-content`, { model, finish_reason: finishReason })
+    safeLog('warn', 'groq-empty-content', { model, finish_reason: finishReason, content_len: contentLen })
     // Retry with fallback — the other model might produce content.
     return { retry: true, code: 'empty-response' }
   }
@@ -131,6 +152,11 @@ export default async function handler(req, res) {
     { role: 'system', content: COACH_SYSTEM_PROMPT },
     { role: 'user', content: userPrompt },
   ]
+
+  // Log prompt sizes (character counts only, no content) to diagnose truncation
+  const systemLen = COACH_SYSTEM_PROMPT.length
+  const userLen = userPrompt.length
+  safeLog('info', 'coach-prompt-sizes', { system_chars: systemLen, user_chars: userLen, total_chars: systemLen + userLen })
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS)
