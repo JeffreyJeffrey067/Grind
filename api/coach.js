@@ -4,9 +4,9 @@ import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, C
 const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
 const FALLBACK_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
-// 350 tokens ≈ ~200 words — enough for the longest allowed response (weekly at 150 words)
-// with overhead, while physically preventing the bloat of old 1024-token responses.
-const MAX_OUTPUT_TOKENS = 350
+// 512 tokens ≈ ~350 words — plenty for daily (40-80 words) and weekly (80-150 words)
+// with overhead, while preventing the verbose bloat of old 1024-token responses.
+const MAX_OUTPUT_TOKENS = 512
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -37,14 +37,15 @@ async function callGroq(model, apiKey, messages, signal) {
       messages,
       model,
       temperature: 0.6,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
     },
     { signal },
   )
 
   const text = completion?.choices?.[0]?.message?.content
   if (!text || !text.trim()) {
-    return { retry: true, code: 'invalid' }
+    console.error(`[coach] Model ${model} returned empty content. Finish reason: ${completion?.choices?.[0]?.finish_reason || 'none'}`)
+    return { retry: true, code: 'empty-response' }
   }
 
   const truncated =
@@ -130,6 +131,7 @@ export default async function handler(req, res) {
           clearTimeout(timer)
           return
         }
+        console.warn(`[coach] Model ${model} failed with code=${result.code}, trying fallback...`)
         lastCode = result.code
       } catch (e) {
         if (e && e.name === 'AbortError') {
@@ -140,27 +142,31 @@ export default async function handler(req, res) {
         // Groq SDK throws APIError / APIConnectionError with status
         const status = e?.status || e?.statusCode
         if (status === 401 || status === 403) {
+          console.error(`[coach] Auth error (status=${status}) for model ${model}`)
           respond(res, 502, { ok: false, error: 'upstream' })
           clearTimeout(timer)
           return
         }
         if (status === 429) {
+          console.warn(`[coach] Rate limited on model ${model}`)
+          if (model === PRIMARY_MODEL) { lastCode = 'rate-limit'; continue }
           respond(res, 429, { ok: false, error: 'rate-limit' })
           clearTimeout(timer)
           return
         }
         // Other errors — retry with fallback if this was the primary model
+        console.error(`[coach] Groq error for model ${model} (status=${status}):`, e?.message || e)
         if (model === PRIMARY_MODEL) {
           lastCode = 'upstream'
           continue
         }
-        console.error(`[coach] Groq error for model ${model}:`, e?.message || e)
         respond(res, 502, { ok: false, error: 'upstream' })
         clearTimeout(timer)
         return
       }
     }
 
+    console.error(`[coach] All models failed. Last code: ${lastCode}`)
     respond(res, 502, { ok: false, error: lastCode })
   } catch (e) {
     if (e && e.name === 'AbortError') {

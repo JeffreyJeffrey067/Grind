@@ -28,7 +28,7 @@ export async function requestCoach({
   context,
   question,
   lang,
-  timeoutMs = 9000,
+  timeoutMs = 15000,
   fetcher = fetch,
   endpoint = DEFAULT_ENDPOINT,
 }) {
