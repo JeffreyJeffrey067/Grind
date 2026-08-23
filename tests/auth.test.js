@@ -54,10 +54,12 @@ async function reset() {
   configured = true
   signInBehavior = 'ok'
   signUpBehavior = 'session'
+  try { localStorage && localStorage.removeItem('grind.onboarding_completed') } catch { /* ignore */ }
   mockSupabase.auth.onAuthStateChange.mockClear()
   mockSupabase.auth.signInWithPassword.mockClear()
   mockSupabase.auth.signUp.mockClear()
   mockSupabase.auth.signOut.mockClear()
+  useAuth.getState().__resetBoot()
   useAuth.setState({
     user: null,
     profile: null,
@@ -123,11 +125,13 @@ describe('auth store — local development mode', () => {
 
   it('boots into a local-only session when cloud is not configured', async () => {
     configured = false
+    // Simulate first-time user (no onboarding cache)
     await useAuth.getState().init()
     const s = useAuth.getState()
     expect(s.localMode).toBe(true)
     expect(s.user.id).toBe('local-dev')
-    expect(s.profile.onboarding_completed).toBe(true)
+    // Without prior cache, onboarding_completed is false in DEV
+    expect(s.profile.onboarding_completed).toBe(false)
     expect(s.initializing).toBe(false)
   })
 
@@ -179,5 +183,26 @@ describe('auth store — password helpers', () => {
     expect(useAuth.getState().profile.display_name).toBe('Ana Costa')
     await useAuth.getState().updatePreferences({ mantra: 'One more day.' })
     expect(useAuth.getState().preferences.mantra).toBe('One more day.')
+  })
+})
+
+describe('onboarding persistence regression', () => {
+  beforeEach(reset)
+
+  it('updateProfile sets onboarding_completed correctly in local mode', async () => {
+    configured = false
+    await useAuth.getState().init()
+    expect(useAuth.getState().profile.onboarding_completed).toBe(false)
+    await useAuth.getState().updateProfile({ display_name: 'Test', onboarding_completed: true })
+    expect(useAuth.getState().profile.onboarding_completed).toBe(true)
+    // The updateProfile function also calls setOnboardingCache internally
+    // which is the key to persistence across reloads
+  })
+
+  it('init starts with onboarding_completed=false when no cache exists', async () => {
+    configured = false
+    await useAuth.getState().init()
+    expect(useAuth.getState().profile).not.toBeNull()
+    expect(useAuth.getState().profile.onboarding_completed).toBe(false)
   })
 })

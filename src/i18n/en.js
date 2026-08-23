@@ -305,6 +305,9 @@ export default {
     exported: 'Backup exported.',
     imported: 'Backup imported successfully.',
     importError: 'Invalid backup file.',
+    support: 'Support Grind',
+    supportDesc: "Grind is free. If you want to support development, the link is here. Zero pressure.",
+    supportBtn: 'Support',
   },
 
   onboarding: {

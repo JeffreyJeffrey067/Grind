@@ -1,0 +1,2 @@
+$p = Start-Process -FilePath "C:\Program Files\nodejs\npm.cmd" -ArgumentList "run","dev" -WorkingDirectory "C:\Users\AFONSOLEAL\Documents\Grind" -RedirectStandardOutput "C:\Users\AFONSOLEAL\Documents\Grind\.freebuff\preview-4a0f218d-2fd2-4de4-8c71-f312ad208f7d.log" -RedirectStandardError "C:\Users\AFONSOLEAL\Documents\Grind\.freebuff\preview-4a0f218d-2fd2-4de4-8c71-f312ad208f7d.log.err" -WindowStyle Hidden -PassThru
+Write-Output $p.Id

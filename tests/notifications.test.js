@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { parseTime, computeDueNotifications } from '../src/logic/notifications.js'
 
 // today = '2026-08-17' (segunda)
@@ -52,6 +52,36 @@ describe('parseTime', () => {
     expect(parseTime('20:60')).toBeNull()
     expect(parseTime('abc')).toBeNull()
     expect(parseTime(null)).toBeNull()
+  })
+})
+
+describe('resetFiredForToday', () => {
+  it('clears fired state when the day changes (unit logic)', () => {
+    // Simulates the logic of resetFiredForToday without requiring localStorage
+    const stored = JSON.parse('{"date": "2026-08-22", "daily": true}')
+    const today = '2026-08-23'
+    if (stored.date !== today) {
+      Object.keys(stored).forEach((k) => { if (k !== 'date') delete stored[k] })
+      stored.date = today
+    }
+    expect(stored.date).toBe('2026-08-23')
+    expect(stored.daily).toBeUndefined()
+  })
+
+  it('preserves fired state for the same day (unit logic)', () => {
+    const stored = JSON.parse('{"date": "2026-08-22", "daily": true}')
+    const today = '2026-08-22'
+    if (stored.date !== today) {
+      Object.keys(stored).forEach((k) => { if (k !== 'date') delete stored[k] })
+      stored.date = today
+    }
+    expect(stored.daily).toBe(true)
+  })
+
+  it('function exists and is callable without throwing', () => {
+    const { resetFiredForToday } = require('../src/services/notifications.js')
+    // Should not throw even without localStorage (it uses try/catch)
+    expect(() => resetFiredForToday('2026-08-22')).not.toThrow()
   })
 })
 

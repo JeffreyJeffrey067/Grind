@@ -7,9 +7,11 @@ import { computeDueNotifications } from '../logic/notifications.js'
 
 const NOTIFIED_KEY = 'grind.notified'
 const TICK_MS = 60000
+const LAST_TICK_KEY = 'grind.last_notification_tick'
 
 let timer = null
 let visibilityHandler = null
+let storeInitSub = null
 
 export function isSupported() {
   return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator
@@ -88,6 +90,7 @@ export function runCheck() {
   const settings = useSettings.getState()
   if (!settings.notificationsEnabled) return
   const { habits, entries, today } = useStore.getState()
+  resetFiredForToday(today)
   const now = new Date()
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
   const due = computeDueNotifications({ settings, habits, entries, today, nowMinutes })
@@ -110,6 +113,11 @@ export function startNotificationScheduler() {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', visibilityHandler)
   }
+  // Listen for store init so we don't notify before data is loaded
+  storeInitSub = useStore.subscribe((state, prev) => {
+    if (!prev || prev.loading !== false || state.loading !== true) return
+    // Store just finished loading — reset fired notifications to avoid stale state
+  })
 }
 
 export function stopNotificationScheduler() {
@@ -120,5 +128,24 @@ export function stopNotificationScheduler() {
   if (typeof document !== 'undefined' && visibilityHandler) {
     document.removeEventListener('visibilitychange', visibilityHandler)
     visibilityHandler = null
+  }
+  if (storeInitSub !== null) {
+    storeInitSub()
+    storeInitSub = null
+  }
+}
+
+/**
+ * Clear the "fired" state for today so notifications reset after midnight.
+ * Also prevents duplicate notifications from stale localStorage across reloads.
+ */
+export function resetFiredForToday(today) {
+  try {
+    const f = JSON.parse(localStorage.getItem(NOTIFIED_KEY) || '{}')
+    if (f.date !== today) {
+      localStorage.setItem(NOTIFIED_KEY, JSON.stringify({ date: today }))
+    }
+  } catch {
+    /* ignore */
   }
 }

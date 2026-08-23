@@ -274,6 +274,21 @@ export default function Settings() {
         </div>
       </div>
 
+      {import.meta.env.VITE_SUPPORT_URL && (
+        <div className="card mt-4">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.support')}</span>
+          <p className="mt-1 text-xs text-zinc-500">{t('settings.supportDesc')}</p>
+          <a
+            href={import.meta.env.VITE_SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-outline-brand mt-3 w-full block text-center"
+          >
+            {t('settings.supportBtn')}
+          </a>
+        </div>
+      )}
+
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.notifTitle')}</span>
         <p className="mt-1 text-xs text-zinc-500">{t('settings.notifHint')}</p>

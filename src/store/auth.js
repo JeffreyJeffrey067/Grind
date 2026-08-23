@@ -4,8 +4,40 @@ import { syncWithCloud } from '../services/sync.js'
 import { useStore } from './useStore.js'
 
 const LOCAL_USER = { id: 'local-dev', email: 'local@grind.local', app_metadata: {} }
+const ONBOARDING_KEY = 'grind.onboarding_completed'
 
 let bootStarted = false
+
+function safeLocalStorage() {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage
+  } catch { /* vitest environment */ }
+  return null
+}
+
+function getOnboardingCache() {
+  const ls = safeLocalStorage()
+  if (!ls) return false
+  try {
+    return ls.getItem(ONBOARDING_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function setOnboardingCache(completed) {
+  const ls = safeLocalStorage()
+  if (!ls) return
+  try {
+    if (completed) {
+      ls.setItem(ONBOARDING_KEY, 'true')
+    } else {
+      ls.removeItem(ONBOARDING_KEY)
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 export function friendlyAuthError(err) {
   if (!err) return null
@@ -43,15 +75,17 @@ export const useAuth = create((set, get) => ({
 
     if (!isConfigured() || !supabase) {
       if (import.meta.env.DEV) {
+        const onboardingDone = getOnboardingCache()
         set({
           user: LOCAL_USER,
-          profile: { id: LOCAL_USER.id, display_name: 'Local', onboarding_completed: true },
+          profile: { id: LOCAL_USER.id, display_name: 'Local', onboarding_completed: onboardingDone },
           preferences: { mantra: 'Do it anyway.' },
           localMode: true,
           initializing: false,
         })
       } else {
-        set({ localMode: false, initializing: false })
+        const onboardingDone = getOnboardingCache()
+        set({ localMode: false, initializing: false, profile: onboardingDone ? { id: 'local', onboarding_completed: true } : null })
       }
       return
     }
@@ -109,6 +143,9 @@ export const useAuth = create((set, get) => ({
       }
 
       set({ profile, preferences })
+      if (profile && profile.onboarding_completed) {
+        setOnboardingCache(true)
+      }
       const sync = await syncWithCloud(userId)
       await useStore.getState().refresh()
       set({ lastSync: sync })
@@ -189,8 +226,12 @@ export const useAuth = create((set, get) => ({
 
   async updateProfile(patch) {
     const { user, profile } = get()
+    const merged = profile ? { ...profile, ...patch } : { id: user?.id || LOCAL_USER.id, ...patch }
+    if ('onboarding_completed' in patch) {
+      setOnboardingCache(patch.onboarding_completed)
+    }
     if (!user || !isConfigured() || !supabase) {
-      set({ profile: profile ? { ...profile, ...patch } : null })
+      set({ profile: merged })
       return { ok: true }
     }
     const { error } = await supabase
@@ -198,7 +239,7 @@ export const useAuth = create((set, get) => ({
       .update({ ...patch, id: user.id })
       .eq('id', user.id)
     if (error) return { ok: false, error }
-    set({ profile: profile ? { ...profile, ...patch } : { id: user.id, ...patch } })
+    set({ profile: merged })
     return { ok: true }
   },
 
@@ -223,5 +264,9 @@ export const useAuth = create((set, get) => ({
 
   clearError() {
     set({ error: null })
+  },
+
+  __resetBoot() {
+    bootStarted = false
   },
 }))

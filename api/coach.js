@@ -1,7 +1,8 @@
 import { COACH_SYSTEM_PROMPT, buildCoachPrompt, extractGeminiText, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-const UPSTREAM_TIMEOUT_MS = 9000
+const FALLBACK_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash']
+const UPSTREAM_TIMEOUT_MS = 12000
 // Coach responses target 60-140 words (~200-300 tokens); 1024 leaves room for
 // longer weekly/ask answers without risking a MAX_TOKENS cut-off.
 const MAX_OUTPUT_TOKENS = 1024
@@ -29,6 +30,26 @@ function respond(res, status, payload) {
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json')
   res.end(JSON.stringify(payload))
+}
+
+async function callGemini(model, key, geminiBody, signal) {
+  const upstream = await fetch(geminiUrl(model, key), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(geminiBody),
+    signal,
+  })
+  if (!upstream.ok) {
+    if (upstream.status === 429) return { retry: false, code: 'rate-limit' }
+    if (upstream.status === 404) return { retry: true, code: 'upstream' }
+    return { retry: false, code: 'upstream' }
+  }
+  const data = await upstream.json()
+  const extracted = extractGeminiText(data)
+  if (!extracted || extracted.truncated) {
+    return { retry: true, code: 'invalid' }
+  }
+  return { retry: false, ok: true, text: extracted.text }
 }
 
 export default async function handler(req, res) {
@@ -85,30 +106,24 @@ export default async function handler(req, res) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS)
   try {
-    const upstream = await fetch(geminiUrl(MODEL, key), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(geminiBody),
-      signal: ctrl.signal,
-    })
-    if (upstream.status === 429) {
-      respond(res, 429, { ok: false, error: 'rate-limit' })
-      return
+    const models = [MODEL, ...FALLBACK_MODELS]
+    let lastCode = 'upstream'
+    for (const model of models) {
+      const result = await callGemini(model, key, geminiBody, ctrl.signal)
+      if (result.ok) {
+        respond(res, 200, { ok: true, text: result.text })
+        clearTimeout(timer)
+        return
+      }
+      if (!result.retry) {
+        const codes = { 'rate-limit': 429, 'upstream': 502, 'invalid': 502 }
+        respond(res, codes[result.code] || 502, { ok: false, error: result.code })
+        clearTimeout(timer)
+        return
+      }
+      lastCode = result.code
     }
-    if (!upstream.ok) {
-      respond(res, 502, { ok: false, error: 'upstream' })
-      return
-    }
-    const data = await upstream.json()
-    const extracted = extractGeminiText(data)
-    // Never ship a partial response: if generation hit the token cap, the text
-    // may end mid-sentence. Signal invalid so the client can retry instead of
-    // rendering a cut-off answer.
-    if (!extracted || extracted.truncated) {
-      respond(res, 502, { ok: false, error: 'invalid' })
-      return
-    }
-    respond(res, 200, { ok: true, text: extracted.text })
+    respond(res, 502, { ok: false, error: lastCode })
   } catch (e) {
     if (e && e.name === 'AbortError') {
       respond(res, 504, { ok: false, error: 'timeout' })
