@@ -1,6 +1,10 @@
 import Groq from 'groq-sdk'
 import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
 
+// DEPLOY MARKER v8 — if this is NOT visible, the deployed function is stale.
+const DEPLOY = 'D8'
+console.error('[' + DEPLOY + '] module-load')
+
 const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
 const FALLBACK_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
@@ -100,6 +104,8 @@ async function callGroq(model, apiKey, messages, signal) {
 }
 
 export default async function handler(req, res) {
+  console.error('[' + DEPLOY + '] coach-handler-enter')
+
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -121,6 +127,7 @@ export default async function handler(req, res) {
     respond(res, 400, { ok: false, error: 'bad-request' })
     return
   }
+  console.error('[' + DEPLOY + '] coach-body-parsed')
 
   const { type, context, question, lang } = body
   safeLog('info', `coach-request`, { type, lang, ctx_keys: context ? Object.keys(context).length : 0 })
@@ -169,10 +176,14 @@ export default async function handler(req, res) {
   try {
     const models = [PRIMARY_MODEL, FALLBACK_MODEL]
     let lastCode = 'upstream'
+    console.error('[' + DEPLOY + '] coach-loop-start models=' + models.join(','))
 
     for (const model of models) {
+      console.error('[' + DEPLOY + '] coach-loop-iteration model=' + model)
       try {
+        console.error('[' + DEPLOY + '] coach-before-callGroq model=' + model)
         const result = await callGroq(model, key, messages, ctrl.signal)
+        console.error('[' + DEPLOY + '] coach-after-callGroq model=' + model + ' ok=' + result.ok + ' retry=' + result.retry + ' code=' + (result.code || 'none'))
         if (result.ok) {
           safeLog('info', `coach-ok`, { model, text_len: result.text.length })
           respond(res, 200, { ok: true, text: result.text })
