@@ -3,7 +3,7 @@ import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, C
 
 const PRIMARY_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
-const MAX_OUTPUT_TOKENS = 768
+const MAX_OUTPUT_TOKENS = 2048
 
 function log(level, msg, meta = {}) {
   console.error(JSON.stringify({ ts: new Date().toISOString(), level, msg, ...meta }))
@@ -101,6 +101,12 @@ export default async function handler(req, res) {
     if (!text) {
       log('warn', 'coach-empty-response', { finish_reason: finishReason })
       return respond(res, 502, { ok: false, error: 'empty-response' })
+    }
+
+    // If finish_reason is 'length' but we have content, keep it — the model was just cut off.
+    // At 2048 tokens this should be rare, but we never want to throw away usable output.
+    if (finishReason === 'length') {
+      log('warn', 'coach-length-truncated', { content_len: text.length })
     }
 
     respond(res, 200, { ok: true, text })
