@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCoachPrompt, parseCoachResponse, validateQuestion, extractGeminiText, COACH_SYSTEM_PROMPT } from '../src/logic/coach.js'
+import { buildCoachPrompt, parseCoachResponse, validateQuestion, COACH_SYSTEM_PROMPT } from '../src/logic/coach.js'
 
 const ctx = { date: '2026-08-17', daily: { progress: 50 } }
 
@@ -152,27 +152,3 @@ describe('buildCoachPrompt — daily task formatting', () => {
   })
 })
 
-describe('extractGeminiText', () => {
-  it('extrai texto completo de uma resposta válida', () => {
-    const r = extractGeminiText({ candidates: [{ content: { parts: [{ text: '  two habits done.  ' }] }, finishReason: 'STOP' }] })
-    expect(r).toEqual({ text: 'two habits done.', truncated: false })
-  })
-
-  it('junta múltiplas partes', () => {
-    const r = extractGeminiText({ candidates: [{ content: { parts: [{ text: 'a' }, { text: 'b' }] }, finishReason: 'STOP' }] })
-    expect(r).toEqual({ text: 'ab', truncated: false })
-  })
-
-  it('marca como truncada quando o limite de tokens é atingido', () => {
-    const r = extractGeminiText({ candidates: [{ content: { parts: [{ text: 'cut mid-sen' }] }, finishReason: 'MAX_TOKENS' }] })
-    expect(r).toEqual({ text: 'cut mid-sen', truncated: true })
-  })
-
-  it('devolve null sem candidatos, texto vazio ou payload inválido', () => {
-    expect(extractGeminiText({})).toBeNull()
-    expect(extractGeminiText({ candidates: [] })).toBeNull()
-    expect(extractGeminiText({ candidates: [{ content: { parts: [{ text: '   ' }] }, finishReason: 'STOP' }] })).toBeNull()
-    expect(extractGeminiText(null)).toBeNull()
-    expect(extractGeminiText('nope')).toBeNull()
-  })
-})

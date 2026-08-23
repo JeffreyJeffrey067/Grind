@@ -84,21 +84,5 @@ export function parseCoachResponse(payload) {
   return text.trim()
 }
 
-/**
- * Extract text from a Gemini generateContent payload.
- * Returns { text, truncated } where truncated is true when generation was
- * cut short (MAX_TOKENS) and the text may end mid-sentence. Returns null
- * when there is nothing usable.
- */
-export function extractGeminiText(data) {
-  if (!data || typeof data !== 'object') return null
-  const candidate = Array.isArray(data.candidates) ? data.candidates[0] : null
-  if (!candidate || typeof candidate !== 'object') return null
-  const parts = candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : []
-  const text = parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('')
-  if (!text.trim()) return null
-  return { text: text.trim(), truncated: candidate.finishReason === 'MAX_TOKENS' }
-}
-
 export const COACH_TYPES = ['daily', 'weekly', 'ask']
 export const COACH_MAX_QUESTION = 500
