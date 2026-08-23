@@ -9,12 +9,12 @@ describe('buildCoachPrompt', () => {
     expect(p).toContain('Language: pt')
     expect(p).toContain('2026-08-17')
     expect(p).toContain('"date":"2026-08-17"')
-    expect(p).toContain('daily coaching summary')
+    expect(p).toContain('Daily coaching verdict')
   })
 
   it('pede revisão semanal', () => {
     const p = buildCoachPrompt({ type: 'weekly', context: ctx, lang: 'en' })
-    expect(p).toContain('weekly review')
+    expect(p).toContain('Weekly review')
   })
 
   it('inclui a pergunta no modo ask', () => {
@@ -63,31 +63,31 @@ describe('COACH_SYSTEM_PROMPT', () => {
   it('contém as regras obrigatórias', () => {
     expect(COACH_SYSTEM_PROMPT).toContain('Never invent')
     expect(COACH_SYSTEM_PROMPT).toContain('no write access')
-    expect(COACH_SYSTEM_PROMPT).toContain('zero guilt-trip')
+    expect(COACH_SYSTEM_PROMPT).toContain('Zero guilt-trip')
     expect(COACH_SYSTEM_PROMPT).toContain('medical')
   })
 
   it('define o comprimento-alvo e proíbe frases cortadas', () => {
-    expect(COACH_SYSTEM_PROMPT).toMatch(/60-140/)
-    expect(COACH_SYSTEM_PROMPT).toContain('Never output a partial sentence')
-    expect(COACH_SYSTEM_PROMPT).toContain('Never pad to hit a word count')
+    expect(COACH_SYSTEM_PROMPT).toMatch(/40-80/)
+    expect(COACH_SYSTEM_PROMPT).toContain('Never output a partial')
+    expect(COACH_SYSTEM_PROMPT).toContain('Never bloat')
   })
 
-  it('define a estrutura observar/julgar/desafiar/próximo passo', () => {
-    expect(COACH_SYSTEM_PROMPT).toContain('OBSERVE')
-    expect(COACH_SYSTEM_PROMPT).toContain('JUDGE')
-    expect(COACH_SYSTEM_PROMPT).toContain('CHALLENGE or REINFORCE')
-    expect(COACH_SYSTEM_PROMPT).toContain('NEXT MOVE')
+  it('define a estrutura curta: WHAT HAPPENED / WHAT IT MEANS / WHAT TO DO', () => {
+    expect(COACH_SYSTEM_PROMPT).toContain('WHAT HAPPENED')
+    expect(COACH_SYSTEM_PROMPT).toContain('WHAT IT MEANS')
+    expect(COACH_SYSTEM_PROMPT).toContain('WHAT TO DO')
   })
 
-  it('autoriza profanidade com moderação e sem exagero', () => {
+  it('autoriza profanidade naturalmente e sem exagero', () => {
     expect(COACH_SYSTEM_PROMPT.toLowerCase()).toContain('profanity')
-    expect(COACH_SYSTEM_PROMPT).toContain('Never swear in every response')
-    expect(COACH_SYSTEM_PROMPT).toContain('Never use profanity just to sound edgy')
+    expect(COACH_SYSTEM_PROMPT).toContain('Profanity is part of your voice')
+    expect(COACH_SYSTEM_PROMPT).toContain('If you remove the profanity and the sentence loses nothing')
   })
 
-  it('proíbe frases genéricas de IA e manipulação emocional', () => {
+  it('proíbe frases genéricas de IA e linguagem parental', () => {
     expect(COACH_SYSTEM_PROMPT).toContain('Keep up the great work!')
+    expect(COACH_SYSTEM_PROMPT).toContain('I believe in you')
     expect(COACH_SYSTEM_PROMPT).toContain('no write access')
   })
 
@@ -97,8 +97,58 @@ describe('COACH_SYSTEM_PROMPT', () => {
   })
 
   it('exige interpretação dos dados em vez de os listar', () => {
-    expect(COACH_SYSTEM_PROMPT).toContain('Interpret the data, do not list it back')
+    expect(COACH_SYSTEM_PROMPT).toContain('Interpret')
+    expect(COACH_SYSTEM_PROMPT).toContain('never list')
     expect(COACH_SYSTEM_PROMPT).toContain('Never invent')
+  })
+
+  it('proíbe explicação interna do sistema', () => {
+    expect(COACH_SYSTEM_PROMPT).toContain('Never explain the system')
+    expect(COACH_SYSTEM_PROMPT).toContain('the system is flagging')
+  })
+
+  it('define word counts máximos para daily (40-80) e weekly (80-150)', () => {
+    expect(COACH_SYSTEM_PROMPT).toMatch(/40-80/)
+    expect(COACH_SYSTEM_PROMPT).toMatch(/80-150/)
+  })
+
+  it('exige profanidade como parte da voz e não cosmético', () => {
+    expect(COACH_SYSTEM_PROMPT).toContain('Profanity is part of your voice')
+    expect(COACH_SYSTEM_PROMPT).toContain('If you remove the profanity')
+    expect(COACH_SYSTEM_PROMPT).toContain('the profanity was wrong')
+  })
+})
+
+describe('buildCoachPrompt — daily task formatting', () => {
+  it('daily impõe estrutura de 3 blocos com limites de comprimento', () => {
+    const p = buildCoachPrompt({ type: 'daily', context: {}, lang: 'en' })
+    expect(p).toContain('3 blocks')
+    expect(p).toContain('40-80 words')
+    expect(p).toContain('max 15 words')
+    expect(p).toContain('WHAT HAPPENED')
+    expect(p).toContain('WHAT IT MEANS')
+    expect(p).toContain('WHAT TO DO')
+  })
+
+  it('daily proíbe explicar o sistema ou o algoritmo', () => {
+    const p = buildCoachPrompt({ type: 'daily', context: {}, lang: 'en' })
+    expect(p).toContain('NEVER explain the system')
+  })
+
+  it('daily nunca deve exceder 90 palavras', () => {
+    const p = buildCoachPrompt({ type: 'daily', context: {}, lang: 'en' })
+    expect(p).toContain('NEVER exceed 90 words')
+  })
+
+  it('weekly limita a 80-150 palavras e proíbe explicações do sistema', () => {
+    const p = buildCoachPrompt({ type: 'weekly', context: {}, lang: 'en' })
+    expect(p).toContain('80-150 words')
+    expect(p).toContain('Never explain the system')
+  })
+
+  it('ask mode mantém-se com a pergunta do utilizador', () => {
+    const p = buildCoachPrompt({ type: 'ask', context: {}, question: 'What now?', lang: 'en' })
+    expect(p).toContain('What now?')
   })
 })
 

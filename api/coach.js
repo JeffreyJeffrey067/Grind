@@ -4,7 +4,9 @@ import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, C
 const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
 const FALLBACK_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
-const MAX_OUTPUT_TOKENS = 1024
+// 350 tokens ≈ ~200 words — enough for the longest allowed response (weekly at 150 words)
+// with overhead, while physically preventing the bloat of old 1024-token responses.
+const MAX_OUTPUT_TOKENS = 350
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
