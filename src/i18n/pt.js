@@ -405,6 +405,7 @@ export default {
     errorNoKey: 'O coach não está configurado nesta instalação.',
     errorBadRequest: 'Algo falhou no pedido. Tenta outra vez.',
     errorInvalid: 'O coach devolveu uma resposta inesperada. Tenta outra vez.',
+    errorEmpty: 'Os modelos de IA estão sobrecarregados. Tenta outra vez mais tarde.',
     errorUpstream: 'O serviço do coach está com problemas. Tenta mais tarde.',
   },
 

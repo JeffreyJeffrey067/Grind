@@ -398,6 +398,7 @@ export default {
     errorNoKey: 'The coach is not configured on this deployment.',
     errorBadRequest: 'Something was off with the request. Try again.',
     errorInvalid: 'The coach returned an unexpected answer. Try again.',
+    errorEmpty: 'The AI models are overloaded. Try again later.',
     errorUpstream: 'The coach service is having trouble. Try later.',
   },
 

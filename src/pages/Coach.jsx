@@ -41,7 +41,7 @@ export default function Coach() {
   const errorText = (code) => {
     const map = {
       empty: t('coach.errorEmpty'),
-      'empty-response': t('coach.errorInvalid'),
+      'empty-response': t('coach.errorEmpty'),
       timeout: t('coach.errorTimeout'),
       network: t('coach.errorNetwork'),
       'rate-limit': t('coach.errorRateLimit'),

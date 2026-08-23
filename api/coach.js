@@ -4,9 +4,16 @@ import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, C
 const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
 const FALLBACK_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
-// 512 tokens ≈ ~350 words — plenty for daily (40-80 words) and weekly (80-150 words)
-// with overhead, while preventing the verbose bloat of old 1024-token responses.
-const MAX_OUTPUT_TOKENS = 512
+// 768 tokens — enough for a full daily/weekly response (prompt enforces 40-150 word limit)
+// while giving the model breathing room to avoid truncation at the very end.
+const MAX_OUTPUT_TOKENS = 768
+
+// Production-safe logging: never log API keys, tokens, or personal data.
+function safeLog(level, msg, meta = {}) {
+  const entry = { ts: new Date().toISOString(), msg, ...meta }
+  const method = console[level] || console.error
+  method(JSON.stringify(entry))
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -37,14 +44,25 @@ async function callGroq(model, apiKey, messages, signal) {
       messages,
       model,
       temperature: 0.6,
-      max_completion_tokens: MAX_OUTPUT_TOKENS,
+      max_tokens: MAX_OUTPUT_TOKENS,
     },
     { signal },
   )
 
-  const text = completion?.choices?.[0]?.message?.content
+  const choice = completion?.choices?.[0]
+  const finishReason = choice?.finish_reason || 'none'
+  const text = choice?.message?.content
+
+  safeLog('info', `groq-response`, {
+    model,
+    finish_reason: finishReason,
+    content_len: typeof text === 'string' ? text.length : null,
+    content_type: typeof text,
+  })
+
   if (!text || !text.trim()) {
-    console.error(`[coach] Model ${model} returned empty content. Finish reason: ${completion?.choices?.[0]?.finish_reason || 'none'}`)
+    safeLog('warn', `groq-empty-content`, { model, finish_reason: finishReason })
+    // Retry with fallback — the other model might produce content.
     return { retry: true, code: 'empty-response' }
   }
 
@@ -79,6 +97,8 @@ export default async function handler(req, res) {
   }
 
   const { type, context, question, lang } = body
+  safeLog('info', `coach-request`, { type, lang, ctx_keys: context ? Object.keys(context).length : 0 })
+
   if (!COACH_TYPES.includes(type) || !context || typeof context !== 'object') {
     respond(res, 400, { ok: false, error: 'bad-request' })
     return
@@ -95,6 +115,7 @@ export default async function handler(req, res) {
 
   const key = process.env.GROQ_API_KEY
   if (!key) {
+    safeLog('warn', `coach-no-key`, {})
     respond(res, 503, { ok: false, error: 'no-key' })
     return
   }
@@ -122,40 +143,40 @@ export default async function handler(req, res) {
       try {
         const result = await callGroq(model, key, messages, ctrl.signal)
         if (result.ok) {
+          safeLog('info', `coach-ok`, { model, text_len: result.text.length })
           respond(res, 200, { ok: true, text: result.text })
           clearTimeout(timer)
           return
         }
+        // Not retryable (empty content, auth error, model missing)
         if (!result.retry) {
+          safeLog('warn', `coach-nonretryable`, { model, code: result.code })
           respond(res, 502, { ok: false, error: result.code })
           clearTimeout(timer)
           return
         }
-        console.warn(`[coach] Model ${model} failed with code=${result.code}, trying fallback...`)
+        safeLog('warn', `coach-retrying`, { model, code: result.code })
         lastCode = result.code
       } catch (e) {
         if (e && e.name === 'AbortError') {
+          safeLog('warn', 'coach-timeout', { model })
           respond(res, 504, { ok: false, error: 'timeout' })
           clearTimeout(timer)
           return
         }
-        // Groq SDK throws APIError / APIConnectionError with status
         const status = e?.status || e?.statusCode
+        safeLog('error', 'coach-groq-error', { model, status, msg: e?.message || String(e) })
         if (status === 401 || status === 403) {
-          console.error(`[coach] Auth error (status=${status}) for model ${model}`)
           respond(res, 502, { ok: false, error: 'upstream' })
           clearTimeout(timer)
           return
         }
         if (status === 429) {
-          console.warn(`[coach] Rate limited on model ${model}`)
           if (model === PRIMARY_MODEL) { lastCode = 'rate-limit'; continue }
           respond(res, 429, { ok: false, error: 'rate-limit' })
           clearTimeout(timer)
           return
         }
-        // Other errors — retry with fallback if this was the primary model
-        console.error(`[coach] Groq error for model ${model} (status=${status}):`, e?.message || e)
         if (model === PRIMARY_MODEL) {
           lastCode = 'upstream'
           continue
@@ -166,14 +187,14 @@ export default async function handler(req, res) {
       }
     }
 
-    console.error(`[coach] All models failed. Last code: ${lastCode}`)
+    safeLog('error', 'coach-all-models-failed', { lastCode })
     respond(res, 502, { ok: false, error: lastCode })
   } catch (e) {
     if (e && e.name === 'AbortError') {
       respond(res, 504, { ok: false, error: 'timeout' })
       return
     }
-    console.error('[coach] Unexpected error:', e?.message || e)
+    safeLog('error', 'coach-unexpected', { msg: e?.message || String(e) })
     respond(res, 502, { ok: false, error: 'upstream' })
   } finally {
     clearTimeout(timer)
