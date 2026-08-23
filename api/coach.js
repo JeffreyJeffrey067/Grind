@@ -1,7 +1,7 @@
 import Groq from 'groq-sdk'
 import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
 
-const PRIMARY_MODEL = 'llama-3.3-70b-versatile'
+const PRIMARY_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
 const MAX_OUTPUT_TOKENS = 768
 
