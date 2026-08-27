@@ -33,7 +33,17 @@ export default function HeroVisual() {
         transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
         className="relative"
       >
-        <svg width={size} height={size} className="-rotate-90">
+        <motion.div
+          animate={reduce ? undefined : { y: [0, -10, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 1.4 }}
+          className="relative"
+        >
+          <motion.div
+            animate={reduce ? undefined : { rotate: 360 }}
+            transition={{ duration: 180, repeat: Infinity, ease: 'linear' }}
+            className="relative"
+          >
+          <svg width={size} height={size} className="-rotate-90">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1c1c20" strokeWidth={stroke} />
           <motion.circle
             cx={size / 2}
@@ -48,19 +58,21 @@ export default function HeroVisual() {
             animate={{ strokeDashoffset: offset }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 40, damping: 16, delay: 0.5 }}
           />
-        </svg>
+          </svg>
+          </motion.div>
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, duration: 0.6 }}
-            className="font-display text-[64px] font-extrabold leading-none tabular-nums tracking-tighter text-zinc-50"
-          >
-            47
-          </motion.p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-500">day streak</p>
-        </div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <motion.p
+              initial={reduce ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7, duration: 0.6 }}
+              className="font-display text-[64px] font-extrabold leading-none tabular-nums tracking-tighter text-zinc-50"
+            >
+              47
+            </motion.p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-500">day streak</p>
+          </div>
+        </motion.div>
       </motion.div>
 
       <motion.div
@@ -69,6 +81,10 @@ export default function HeroVisual() {
         transition={{ duration: 0.7, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
         className="absolute bottom-2 left-1/2 w-full max-w-[280px] -translate-x-1/2"
       >
+        <motion.div
+          whileHover={reduce ? undefined : { y: -4 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+        >
         <div className="flex items-center justify-between rounded-2xl border border-line bg-panel/70 px-4 py-3 backdrop-blur">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">This week</p>
@@ -92,6 +108,7 @@ export default function HeroVisual() {
             ))}
           </div>
         </div>
+        </motion.div>
       </motion.div>
     </div>
   )

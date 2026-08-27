@@ -37,6 +37,10 @@ export default defineConfig({
   plugins: [react(), coachDevPlugin()],
   server: {
     port: 5173,
+    watch: {
+      // Keep the local tooling directory (logs, preview profiles) out of the file watcher
+      ignored: ['**/.freebuff/**'],
+    },
   },
   build: {
     target: 'es2019',

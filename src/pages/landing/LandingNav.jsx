@@ -32,7 +32,7 @@ export default function LandingNav() {
         <nav className="flex items-center gap-2 sm:gap-3">
           <Link
             to="/login"
-            className="hidden rounded-full px-3 py-2 text-sm font-semibold text-zinc-400 transition hover:text-zinc-100 sm:block"
+            className="relative hidden rounded-full px-3 py-2 text-sm font-semibold text-zinc-400 transition hover:text-zinc-100 sm:block after:absolute after:bottom-1.5 after:left-3 after:h-px after:w-[calc(100%-1.5rem)] after:origin-left after:scale-x-0 after:bg-zinc-300 after:transition-transform after:duration-300 hover:after:scale-x-100"
           >
             Log in
           </Link>

@@ -6,6 +6,10 @@
   color-scheme: dark;
 }
 
+html {
+  position: relative;
+}
+
 html,
 body {
   background: #080808;
