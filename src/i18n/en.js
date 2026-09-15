@@ -292,6 +292,8 @@ export default {
     overloadReminders: 'Overload reminders',
     notifPermissionDenied: 'Notifications are blocked in this browser. Allow them in the site settings.',
     notifUnsupported: 'Notifications are not supported in this browser.',
+    pushEnabled: 'Push enabled — reminders arrive even with the app closed.',
+    iosInstallHint: 'On iPhone: add Grind to your Home Screen first (Share → “Add to Home Screen”), then enable notifications from there.',
     export: 'Export data',
     exportDesc: 'Download a JSON backup of all your habits, goals, milestones, entries and adjustments.',
     exportBtn: 'Export backup',

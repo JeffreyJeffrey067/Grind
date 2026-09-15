@@ -56,6 +56,19 @@ function logAuthEvent(event, meta = {}) {
 export function friendlyAuthError(err) {
   if (!err) return null
   const msg = String(err.message || '').toLowerCase()
+  // Network-level failures surface as browser-specific fetch errors
+  // (Chrome: "Failed to fetch", Safari: "Load failed", Firefox: "NetworkError…",
+  // supabase-js: "Fetch Error"). Translate instead of showing the raw message.
+  if (
+    msg.includes('failed to fetch') ||
+    msg.includes('load failed') ||
+    msg.includes('fetch failed') ||
+    msg.includes('networkerror') ||
+    msg.includes('network request failed') ||
+    (msg.includes('fetch') && msg.includes('error'))
+  ) {
+    return "Can't reach the server. Check your connection and try again — if it persists, the backend may be temporarily unavailable."
+  }
   if (msg.includes('invalid login credentials')) return 'Invalid email or password.'
   if (msg.includes('already registered')) return 'An account with this email already exists.'
   if (msg.includes('password should be at least')) return 'Password must be at least 6 characters.'

@@ -23,6 +23,177 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// ---------------------------------------------------------------------------
+// Notifications
+//
+// Local notifications are fired by the page (services/notifications.js), which
+// also writes a "snapshot" of what is due for the rest of today into IndexedDB
+// (db grind-sw / store kv / key notify-snapshot). The SW re-fires items whose
+// time has passed and that have not been shown yet, so an installed PWA keeps
+// delivering the daily reminder / streak / overload nudges even when the app
+// was closed — via Periodic Background Sync where the browser supports it.
+// ---------------------------------------------------------------------------
+
+const SW_DB = 'grind-sw'
+const SW_STORE = 'kv'
+const SNAPSHOT_KEY = 'notify-snapshot'
+const PERIODIC_TAG = 'grind-notify'
+
+function openKv() {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(SW_DB, 1)
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(SW_STORE)) req.result.createObjectStore(SW_STORE)
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+function idbGet(key) {
+  return openKv().then(
+    (db) =>
+      new Promise((resolve) => {
+        if (!db) return resolve(undefined)
+        try {
+          const tx = db.transaction(SW_STORE, 'readonly')
+          const req = tx.objectStore(SW_STORE).get(key)
+          tx.oncomplete = () => {
+            db.close()
+            resolve(req.result)
+          }
+          tx.onerror = () => {
+            db.close()
+            resolve(undefined)
+          }
+        } catch {
+          db.close()
+          resolve(undefined)
+        }
+      }),
+  )
+}
+
+function idbSet(key, value) {
+  return openKv().then(
+    (db) =>
+      new Promise((resolve) => {
+        if (!db) return resolve()
+        try {
+          const tx = db.transaction(SW_STORE, 'readwrite')
+          tx.objectStore(SW_STORE).put(value, key)
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onerror = () => {
+            db.close()
+            resolve()
+          }
+        } catch {
+          db.close()
+          resolve()
+        }
+      }),
+  )
+}
+
+async function fireSnapshot() {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    const snap = await idbGet(SNAPSHOT_KEY)
+    if (!snap || !Array.isArray(snap.items) || snap.items.length === 0) return
+
+    const today = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD local
+    if (snap.date !== today) return // stale snapshot; page refreshes it on next open
+
+    const marks = (await idbGet('notified')) || {}
+    const kinds = marks.date === today ? marks.kinds || {} : {}
+    const now = Date.now()
+
+    for (const item of snap.items) {
+      if (kinds[item.kind]) continue
+      if (new Date(item.when).getTime() > now) continue // not due yet
+      await self.registration.showNotification(item.title, {
+        body: item.body || '',
+        tag: item.tag,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+      })
+      kinds[item.kind] = true
+    }
+
+    const remaining = Object.keys(kinds).length
+    if (remaining > 0) await idbSet('notified', { date: today, kinds })
+  } catch {
+    /* best effort */
+  }
+}
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === PERIODIC_TAG) event.waitUntil(fireSnapshot())
+})
+
+// Wake shortly after the reminder time even if periodic sync hasn't run yet.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'grind:notify-check') event.waitUntil(fireSnapshot())
+})
+
+// ---------------------------------------------------------------------------
+// Server Web Push (works while the app is fully closed, incl. iOS PWAs)
+// ---------------------------------------------------------------------------
+
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data ? event.data.json() : {}
+  } catch {
+    payload = { title: 'Grind', body: event.data ? event.data.text() : '' }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'Grind', {
+      body: payload.body || '',
+      tag: payload.tag || 'grind-push',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+    }),
+  )
+})
+
+// Keep the push subscription alive if the server rotation invalidates it.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true })
+        const clientsList = await self.clients.matchAll({ type: 'window' })
+        const client = clientsList[0]
+        if (client) {
+          client.postMessage({ type: 'grind:push-subscription', endpoint: sub.endpoint })
+          return
+        }
+        // No open window: store and let the page reconcile on next launch.
+        const db = await openKv()
+        if (db) {
+          // eslint-disable-next-line no-await-in-loop
+          await new Promise((resolve) => {
+            const tx = db.transaction(SW_STORE, 'readwrite')
+            tx.objectStore(SW_STORE).put({ endpoint: sub.endpoint }, 'pending-sub')
+            tx.oncomplete = resolve
+          })
+          db.close()
+        }
+      } catch {
+        /* nothing else we can do from the SW */
+      }
+    })(),
+  )
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(

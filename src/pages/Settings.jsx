@@ -7,6 +7,7 @@ import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
 import { useAuth } from '../store/auth.js'
 import { isSupported, getPermission, requestPermission, runCheck } from '../services/notifications.js'
+import { subscribeToPush, unsubscribeFromPush, syncPushPreferences } from '../services/push.js'
 import { syncWithCloud, getLastSyncAt } from '../services/sync.js'
 import { MANTRAS } from '../logic/onboarding.js'
 import InstallGuide from '../components/InstallGuide.jsx'
@@ -103,10 +104,26 @@ export default function Settings() {
     }
   }
 
+  // Mirror reminder preferences to the cloud so the scheduled push sender can
+  // compute what is due per user timezone. Local toggles remain the source for
+  // in-app reminders.
+  function syncCloudPrefs() {
+    const s = useSettings.getState()
+    syncPushPreferences({
+      notifications_enabled: s.notificationsEnabled,
+      daily_reminder: s.dailyReminder,
+      streak_warnings: s.streakWarnings,
+      overload_reminders: s.overloadReminders,
+      reminder_time: s.reminderTime,
+    })
+  }
+
   async function onMaster(next) {
     setNotifMsg(null)
     if (!next) {
       setNotificationsEnabled(false)
+      syncCloudPrefs()
+      unsubscribeFromPush()
       return
     }
     if (!isSupported()) {
@@ -124,6 +141,13 @@ export default function Settings() {
     if (perm === 'granted') {
       setNotificationsEnabled(true)
       runCheck()
+      // Server push: reminders delivered even with the app fully closed
+      // (the only path that works on iOS). Best effort — in-app reminders
+      // keep working without it.
+      const res = await subscribeToPush()
+      if (res.ok) setNotifMsg(t('settings.pushEnabled'))
+      else if (res.reason === 'ios-install') setNotifMsg(t('settings.iosInstallHint'))
+      syncCloudPrefs()
     } else {
       setNotifMsg(t('settings.notifPermissionDenied'))
     }
@@ -394,19 +418,43 @@ export default function Settings() {
             className="overflow-hidden"
           >
             <div className="mt-3 space-y-2">
-              <ToggleRow label={t('settings.dailyReminder')} on={dailyReminder} onChange={setDailyReminder} />
+              <ToggleRow
+                label={t('settings.dailyReminder')}
+                on={dailyReminder}
+                onChange={(v) => {
+                  setDailyReminder(v)
+                  syncCloudPrefs()
+                }}
+              />
               {dailyReminder && (
                 <input
                   type="time"
                   aria-label={t('settings.dailyReminder')}
                   value={reminderTime}
-                  onChange={(e) => setReminderTime(e.target.value)}
+                  onChange={(e) => {
+                    setReminderTime(e.target.value)
+                    syncCloudPrefs()
+                  }}
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
                   style={{ colorScheme: 'dark' }}
                 />
               )}
-              <ToggleRow label={t('settings.streakWarnings')} on={streakWarnings} onChange={setStreakWarnings} />
-              <ToggleRow label={t('settings.overloadReminders')} on={overloadReminders} onChange={setOverloadReminders} />
+              <ToggleRow
+                label={t('settings.streakWarnings')}
+                on={streakWarnings}
+                onChange={(v) => {
+                  setStreakWarnings(v)
+                  syncCloudPrefs()
+                }}
+              />
+              <ToggleRow
+                label={t('settings.overloadReminders')}
+                on={overloadReminders}
+                onChange={(v) => {
+                  setOverloadReminders(v)
+                  syncCloudPrefs()
+                }}
+              />
             </div>
           </motion.div>
         )}

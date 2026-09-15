@@ -7,11 +7,14 @@ import { computeDueNotifications } from '../logic/notifications.js'
 
 const NOTIFIED_KEY = 'grind.notified'
 const TICK_MS = 60000
-const LAST_TICK_KEY = 'grind.last_notification_tick'
+const SW_DB = 'grind-sw'
+const SW_STORE = 'kv'
+const SNAPSHOT_KEY = 'notify-snapshot'
+const PERIODIC_TAG = 'grind-notify'
+const SW_READY_TIMEOUT_MS = 2500
 
 let timer = null
 let visibilityHandler = null
-let storeInitSub = null
 
 export function isSupported() {
   return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator
@@ -27,10 +30,64 @@ export async function requestPermission() {
   return Notification.requestPermission()
 }
 
+// ---------------------------------------------------------------------------
+// Raw IndexedDB — the shared store between the page and sw.js (localStorage is
+// invisible to the service worker, so fired-marks and the snapshot live here).
+// ---------------------------------------------------------------------------
+
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return resolve(undefined)
+    let req
+    try {
+      req = indexedDB.open(SW_DB, 1)
+    } catch {
+      return resolve(undefined)
+    }
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(SW_STORE)) req.result.createObjectStore(SW_STORE)
+    }
+    req.onerror = () => resolve(undefined)
+    req.onsuccess = () => {
+      const db = req.result
+      try {
+        const tx = db.transaction(SW_STORE, mode)
+        const out = fn(tx.objectStore(SW_STORE))
+        tx.oncomplete = () => {
+          db.close()
+          resolve(out?.result !== undefined ? out.result : out)
+        }
+        tx.onerror = () => {
+          db.close()
+          resolve(undefined)
+        }
+      } catch {
+        db.close()
+        resolve(undefined)
+      }
+    }
+  })
+}
+
+function idbGet(key) {
+  return idb('readonly', (store) => store.get(key)).then((r) => (r instanceof IDBRequest ? r.result : r))
+}
+
+function idbSet(key, value) {
+  return idb('readwrite', (store) => store.put(value, key)).then(() => undefined)
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))])
+}
+
 async function getRegistration() {
   try {
     if (!('serviceWorker' in navigator)) return null
-    return navigator.serviceWorker.getRegistration()
+    // sw.js is registered at app start in PROD; wait briefly for it so we can
+    // deliver through the SW (the only path that works on Android/iOS PWA).
+    if (import.meta.env.DEV) return await navigator.serviceWorker.getRegistration()
+    return await withTimeout(navigator.serviceWorker.ready, SW_READY_TIMEOUT_MS)
   } catch {
     return null
   }
@@ -49,12 +106,20 @@ export async function showNotification(title, { body, tag } = {}) {
     /* fall back to main-thread Notification */
   }
   try {
+    // Works on desktop browsers; on Android/iOS this throws (only SW
+    // notifications are allowed) and the catch below reports failure.
     new Notification(title, opts)
     return true
   } catch {
     return false
   }
 }
+
+// ---------------------------------------------------------------------------
+// Fired-marks: written to BOTH localStorage (fast sync path for the page) and
+// IndexedDB (the source of truth the service worker checks), so the page and
+// the SW never show the same notification twice.
+// ---------------------------------------------------------------------------
 
 function getFired() {
   try {
@@ -64,14 +129,36 @@ function getFired() {
   }
 }
 
-function firedFor(date, kind) {
+function firedForLocal(date, kind) {
   const f = getFired()
   return f.date === date && f[kind] === true
 }
 
-function markFired(date, kind) {
+function markFiredLocal(date, kind) {
   try {
     localStorage.setItem(NOTIFIED_KEY, JSON.stringify({ ...getFired(), date, [kind]: true }))
+  } catch {
+    /* ignore */
+  }
+}
+
+async function firedFor(date, kind) {
+  if (firedForLocal(date, kind)) return true
+  try {
+    const f = await idbGet('notified')
+    return !!(f && f.date === date && f.kinds?.[kind] === true)
+  } catch {
+    return false
+  }
+}
+
+async function markFired(date, kind) {
+  markFiredLocal(date, kind)
+  try {
+    const f = (await idbGet('notified')) || {}
+    const kinds = f.date === date ? f.kinds || {} : {}
+    kinds[kind] = true
+    await idbSet('notified', { date, kinds })
   } catch {
     /* ignore */
   }
@@ -85,7 +172,51 @@ function localized(item) {
   return { title: n.overloadTitle, body: n.overloadBody(item.overload) }
 }
 
-export function runCheck() {
+/**
+ * Write the "what should the service worker notify" snapshot for sw.js.
+ * Covers the rest of today: the daily reminder, streak-at-risk and overload
+ * nudges, all time-gated to the user's reminder time. The SW re-shows items
+ * whose time has passed and that have not been fired yet (per-kind marks).
+ */
+export async function writeSnapshot(today) {
+  try {
+    const settings = useSettings.getState()
+    if (!settings.notificationsEnabled || !isSupported()) return
+    const { habits, entries } = useStore.getState()
+    const due = computeDueNotifications({ settings, habits, entries, today, nowMinutes: 24 * 60 })
+    if (due.length === 0) return
+
+    const reminderMin = parseTimeLocal(settings.reminderTime) ?? 20 * 60
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes()
+    const whenMin = Math.max(reminderMin, nowMin)
+    const when = new Date()
+    when.setHours(Math.floor(whenMin / 60), whenMin % 60, 0, 0)
+
+    const items = []
+    for (const item of due) {
+      const { title, body } = localized(item)
+      if (!title) continue
+      items.push({ kind: item.kind, title, body, tag: `grind-${item.kind}`, when: when.toISOString() })
+    }
+    if (items.length > 0) {
+      await idbSet(SNAPSHOT_KEY, { date: today, items, savedAt: new Date().toISOString() })
+    }
+  } catch {
+    /* snapshot is best-effort */
+  }
+}
+
+function parseTimeLocal(time) {
+  if (typeof time !== 'string') return null
+  const m = time.match(/^(\d{1,2}):(\d{2})$/)
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (h > 23 || min > 59) return null
+  return h * 60 + min
+}
+
+export async function runCheck() {
   if (!isSupported()) return
   const settings = useSettings.getState()
   if (!settings.notificationsEnabled) return
@@ -95,11 +226,31 @@ export function runCheck() {
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
   const due = computeDueNotifications({ settings, habits, entries, today, nowMinutes })
   for (const item of due) {
-    if (firedFor(today, item.kind)) continue
+    // eslint-disable-next-line no-await-in-loop
+    if (await firedFor(today, item.kind)) continue
     const { title, body } = localized(item)
-    showNotification(title, { body, tag: `grind-${item.kind}` }).then((ok) => {
-      if (ok) markFired(today, item.kind)
-    })
+    // eslint-disable-next-line no-await-in-loop
+    const ok = await showNotification(title, { body, tag: `grind-${item.kind}` })
+    if (ok) await markFired(today, item.kind)
+  }
+  await writeSnapshot(today)
+}
+
+/**
+ * Register Periodic Background Sync (installed PWAs on Chromium). The browser
+ * wakes sw.js roughly twice a day to deliver anything due from the snapshot
+ * even when the app is closed. Silently unsupported elsewhere.
+ */
+export async function registerPeriodicSync() {
+  try {
+    if (!isSupported() || !('PeriodicSyncManager' in window)) return
+    const reg = await withTimeout(navigator.serviceWorker.ready, SW_READY_TIMEOUT_MS)
+    if (!reg || typeof reg.periodicSync?.register !== 'function') return
+    const status = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => null)
+    if (status && status.state !== 'granted') return
+    await reg.periodicSync.register(PERIODIC_TAG, { minInterval: 12 * 60 * 60 * 1000 })
+  } catch {
+    /* not installed / not granted — local scheduling still applies */
   }
 }
 
@@ -113,11 +264,6 @@ export function startNotificationScheduler() {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', visibilityHandler)
   }
-  // Listen for store init so we don't notify before data is loaded
-  storeInitSub = useStore.subscribe((state, prev) => {
-    if (!prev || prev.loading !== false || state.loading !== true) return
-    // Store just finished loading — reset fired notifications to avoid stale state
-  })
 }
 
 export function stopNotificationScheduler() {
@@ -128,10 +274,6 @@ export function stopNotificationScheduler() {
   if (typeof document !== 'undefined' && visibilityHandler) {
     document.removeEventListener('visibilitychange', visibilityHandler)
     visibilityHandler = null
-  }
-  if (storeInitSub !== null) {
-    storeInitSub()
-    storeInitSub = null
   }
 }
 

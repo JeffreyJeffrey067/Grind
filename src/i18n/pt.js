@@ -292,6 +292,8 @@ export default {
     overloadReminders: 'Lembretes de aumento',
     notifPermissionDenied: 'As notificações estão bloqueadas neste browser. Autoriza-as nas definições do site.',
     notifUnsupported: 'As notificações não são suportadas neste browser.',
+    pushEnabled: 'Push ativado — os lembretes chegam mesmo com a app fechada.',
+    iosInstallHint: 'No iPhone: adiciona o Grind ao ecrã principal primeiro (Partilhar → “Adicionar ao ecrã principal”) e ativa as notificações a partir daí.',
     export: 'Exportar dados',
     exportDesc: 'Descarrega um backup JSON com todos os hábitos, metas, marcos, registos e ajustes.',
     exportBtn: 'Exportar backup',

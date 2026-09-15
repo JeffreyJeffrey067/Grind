@@ -7,3 +7,6 @@ dist-ssr
 
 # Freebuff tooling artifacts
 .freebuff/
+
+# Supabase CLI local state
+supabase/.temp/

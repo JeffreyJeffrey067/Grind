@@ -15,7 +15,8 @@ import ToastContainer from './components/ToastContainer.jsx'
 import DeloadModal from './components/DeloadModal.jsx'
 import CelebrationModal from './components/CelebrationModal.jsx'
 import { IconToday, IconProgress, IconHabits, IconCoach, IconSettings } from './components/icons.jsx'
-import { startNotificationScheduler } from './services/notifications.js'
+import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
+import { resubscribePush } from './services/push.js'
 
 const TABS = [
   { id: 'hoje', key: 'tabHoje', Icon: IconToday },
@@ -79,6 +80,10 @@ export default function App() {
     startNotificationScheduler()
     if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
+      // Keep reminders working when the installed PWA is closed (Chromium).
+      registerPeriodicSync()
+      // Keep the server push subscription registered (silent, never prompts).
+      resubscribePush()
     }
   }, [init])
 

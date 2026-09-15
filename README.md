@@ -77,9 +77,30 @@ locais existentes acontece automaticamente no primeiro login, sem duplicar.
 - Offline completo: service worker com precache + runtime cache.
 - **Notificações** são sempre opcionais e pedem permissão só após ativação nas
   Configurações. Lembretes: diário (hora configurável), aviso de streak em risco e
-  sugestão de overload. Mecanismo 100% local via Service Worker (sem push/backend).
-- Limitação iOS: só funcionam com a app instalada e o app aberto em primeiro plano;
-  o fallback in-app (banner no Dashboard) mantém-se.
+  sugestão de overload.
+- **Server push (app fechada, incl. iOS)**: a Edge Function `send-push`
+  (supabase/functions) envia Web Push no `reminder_time` de cada utilizador, no
+  fuso horário dele — ver "Web Push (servidor)" abaixo.
+- Sem push configurado, mantém-se o mecanismo local: Service Worker + snapshot
+  IndexedDB + Periodic Background Sync (Chromium) quando instalado, e fallback
+  in-app (banner no Dashboard).
+- iOS exige iOS 16.4+ **e** app instalada no ecrã principal; no Safari tab não há
+  API de notificações.
+
+### Web Push (servidor) — ativação
+
+1. Gera chaves VAPID e define os segredos:
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=<raw P-256 base64url — igual a VITE_VAPID_PUBLIC_KEY> \
+     VAPID_PRIVATE_KEY=<priv base64url> CRON_SECRET=<segredo do cron>
+   ```
+2. Corre `supabase/migrations/002_push.sql` no SQL Editor (tabela
+   `push_subscriptions` + `push_log`, com RLS).
+3. Faz deploy da função: `supabase functions deploy send-push --no-verify-jwt`.
+4. Agenda a execução horária (pg_cron + pg_net, ou agendador externo) com o
+   header `x-push-cron-secret: <CRON_SECRET>`.
+5. O cliente subscreve automaticamente quando o utilizador ativa notificações
+   (Settings) e faz re-subscribe silencioso no arranque da app.
 
 ## Backup / importação
 
