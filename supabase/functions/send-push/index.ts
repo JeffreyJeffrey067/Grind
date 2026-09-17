@@ -328,8 +328,12 @@ async function encryptPayload(userPubB64url, authB64url, plaintextBytes) {
   padded[plaintextBytes.length] = 0x02
 
   const aesKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt'])
+  // RFC 8188 §2: "The additional data passed to each invocation of
+  // AEAD_AES_128_GCM is a zero-length octet sequence." The AAD must be EMPTY
+  // (header-as-AAD was the legacy aesgcm convention — using it here makes the
+  // payload undecryptable, and user agents drop it silently).
   const cipher = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: header, tagLength: 128 }, aesKey, padded),
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: new Uint8Array(0), tagLength: 128 }, aesKey, padded),
   )
 
   const out = new Uint8Array(header.length + cipher.length)
