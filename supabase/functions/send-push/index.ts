@@ -237,11 +237,11 @@ function vapidBytes() {
   return vapidPublicBytes
 }
 
+// VAPID aud must match the push service host. Apple's web push endpoint
+// (web.push.apple.com) REJECTS other audiences (403 BadJwtToken) — deriving
+// aud from the endpoint origin itself is correct for Apple, FCM and Mozilla.
 function audienceFor(endpoint) {
-  const host = new URL(endpoint).host
-  if (host.endsWith('push.services.mozilla.com')) return 'https://push.services.mozilla.com'
-  if (host.endsWith('push.apple.com')) return 'https://api.push.apple.com'
-  return 'https://fcm.googleapis.com'
+  return new URL(endpoint).origin
 }
 
 let vapidKeyCache = null
@@ -353,6 +353,8 @@ async function sendToSubscription(sub, payload) {
   const authorization = await vapidAuthorization(sub.endpoint)
   const res = await fetch(sub.endpoint, {
     method: 'POST',
+    // No Topic header: Apple rejects non-origin topics (400 BadWebPushTopic);
+    // the header is optional so we simply omit it everywhere.
     headers: {
       Authorization: authorization,
       'Content-Length': String(body.length),
@@ -360,11 +362,10 @@ async function sendToSubscription(sub, payload) {
       'Content-Encoding': 'aes128gcm',
       TTL: String(4 * 3600),
       Urgency: 'normal',
-      Topic: 'grind',
     },
     body,
   })
-  return { status: res.status, endpoint: sub.endpoint }
+  return { status: res.status, reason: await res.text().catch(() => ''), endpoint: sub.endpoint }
 }
 
 function payloadFor(kind, item, lang) {
@@ -453,16 +454,30 @@ async function sweep() {
       // eslint-disable-next-line no-await-in-loop
       if (logErr) continue
       const userSubs = (subs || []).filter((s) => s.user_id === userId)
+      const results = []
       for (const sub of userSubs) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          const { status } = await sendToSubscription(sub, payload)
-          if (status === 201 || status === 200 || status === 202) sent += 1
+          const r = await sendToSubscription(sub, payload)
+          results.push(r)
+          if (r.status === 201 || r.status === 200 || r.status === 202) sent += 1
           else failed += 1
-          if (status === 404 || status === 410) deadEndpoints.push(sub.endpoint)
-        } catch {
+          if (r.status === 404 || r.status === 410) deadEndpoints.push(sub.endpoint)
+        } catch (e) {
+          results.push({ status: 0, reason: String(e?.message || e), endpoint: sub.endpoint })
           failed += 1
         }
+      }
+      // If EVERY send failed, release the fire-once claim so the next run can
+      // retry (e.g. after fixing VAPID config). A partial success keeps it to
+      // avoid duplicates. 404/410 endpoints are pruned below regardless.
+      const anyOk = results.some((r) => r.status === 200 || r.status === 201 || r.status === 202)
+      if (results.length > 0 && !anyOk) {
+        await sb.from('push_log').delete().eq('id', `${userId}|${today}|${item.kind}`)
+      }
+      const bad = results.filter((r) => !(r.status === 200 || r.status === 201 || r.status === 202))
+      if (bad.length > 0) {
+        console.error(JSON.stringify({ user_id: userId, kind: item.kind, failures: bad.map((r) => ({ status: r.status, reason: (r.reason || '').slice(0, 200) })) }))
       }
     }
   }
