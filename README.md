@@ -1,5 +1,7 @@
 # Grind 💪
 
+**→ Live app: [grindhabits.vercel.app](https://grindhabits.vercel.app)**
+
 Habit tracker **local-first, offline-first** — com landing page pública, contas,
 onboarding e sync cloud opcional.
 
