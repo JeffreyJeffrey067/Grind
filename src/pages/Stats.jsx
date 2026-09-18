@@ -173,7 +173,7 @@ function StatCard({ label, value, color, suffix }) {
       <span className="text-xs text-muted">{label}</span>
       <span className="text-2xl font-black tabular-nums" style={{ color }}>
         {value}
-        {suffix && <span className="ml-1 text-xs font-semibold text-muted">{suffix}</span>}
+        {suffix ? <span className="ml-1 text-xs font-semibold text-muted"> {suffix}</span> : null}
       </span>
     </div>
   )

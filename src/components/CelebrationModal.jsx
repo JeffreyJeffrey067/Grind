@@ -40,7 +40,7 @@ export default function CelebrationModal({ celebration, onClose }) {
 
             <div className="mt-4 flex items-baseline gap-1 font-display font-extrabold">
               <CountUp value={celebration.streak} className="text-6xl leading-none tabular-nums text-glow-brand" />
-              <span className="text-2xl text-brand-300">{t('celebration.streakLabel')}</span>
+              <span className="text-2xl text-brand-300"> {t('celebration.streakLabel')}</span>
             </div>
 
             {celebration.newBest && (

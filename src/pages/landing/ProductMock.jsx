@@ -1,6 +1,7 @@
 import HabitRow from '../../components/HabitRow.jsx'
 import MonthlyGrid from '../../components/MonthlyGrid.jsx'
 import ProgressRing from '../../components/ProgressRing.jsx'
+import { ForceLang } from '../../i18n/index.js'
 import { dayProgress, dailyProgress } from '../../logic/stats.js'
 import { addDays } from '../../logic/dates.js'
 
@@ -44,7 +45,11 @@ const noop = () => {}
 export default function ProductMock() {
   const overall = dailyProgress(HABITS, ALL_ENTRIES, TODAY)
 
+  // The landing copy is hardcoded English, but the mock reuses app components
+  // (HabitRow, MonthlyGrid) that follow the app language — pin it to EN so it
+  // never renders mixed-language output.
   return (
+    <ForceLang lang="en">
     <div className="relative mx-auto w-full max-w-[340px]">
       <div
         className="pointer-events-none absolute -inset-6 rounded-[40px] opacity-60"
@@ -99,5 +104,6 @@ export default function ProductMock() {
         </div>
       </div>
     </div>
+    </ForceLang>
   )
 }

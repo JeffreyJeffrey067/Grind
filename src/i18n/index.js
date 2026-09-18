@@ -1,3 +1,4 @@
+import { createContext, createElement, useContext } from 'react'
 import { create } from 'zustand'
 import en from './en.js'
 import pt from './pt.js'
@@ -39,6 +40,13 @@ export function loadLang(storage) {
   return detectLang(browserLang())
 }
 
+const LangContext = createContext(null)
+
+/** Render the subtree in a fixed language regardless of the app setting. */
+export function ForceLang({ lang, children }) {
+  return createElement(LangContext.Provider, { value: lang }, children)
+}
+
 export const useLang = create((set) => ({
   lang: loadLang(),
   setLang(lang) {
@@ -52,7 +60,12 @@ export const useLang = create((set) => ({
 }))
 
 export function useT() {
-  const lang = useLang((s) => s.lang)
+  const ctxLang = useContext(LangContext)
+  const appLang = useLang((s) => s.lang)
+  // Landing mock components reuse app UI (HabitRow, MonthlyGrid) but sit on
+  // English-only landing copy — letting them follow the app language produces
+  // mixed-language output. ForceLang pins them to English via context.
+  const lang = ctxLang || appLang
   const dict = DICTS[lang] || en
   return {
     t: (key, ...args) => {

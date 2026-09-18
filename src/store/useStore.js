@@ -28,6 +28,7 @@ import { evaluateAdjustment, alreadyAdjustedToday, deloadMetrics, STREAK_MILESTO
 
 let toastSeq = 0
 let dayWatcherStarted = false
+let deloadTimer = null
 const locks = new Map()
 
 function withLock(key, fn) {
@@ -60,6 +61,15 @@ function indexEntries(list) {
     map[e.habit_id][e.data] = e
   }
   return map
+}
+
+// The deload modal is debounced so it never interrupts logging; completing the
+// habit meanwhile means the user did the work — the pending suggestion dies.
+function cancelPendingDeload() {
+  if (deloadTimer) {
+    clearTimeout(deloadTimer)
+    deloadTimer = null
+  }
 }
 
 function sortHabits(list) {
@@ -194,17 +204,33 @@ export const useStore = create((set, get) => ({
     if (alreadyAdjustedToday(adjustments, habitId, today)) return
     const adjustment = evaluateAdjustment(habit, entries[habitId] || {}, today)
     if (!adjustment || adjustment.motivo !== 'descida') return
-    set({
-      pendingDeload: {
-        habitId,
-        metaAnterior: habit.meta_atual,
-        metaNova: adjustment.meta_nova,
-        metrics: deloadMetrics(habit, entries[habitId] || {}, today),
-      },
-    })
+    // setValue fires on every +/- step, so showing the modal immediately pops
+    // it mid-interaction and swallows the user's next tap. Wait for a quiet
+    // window instead — the modal only surfaces once logging has settled, and
+    // is re-validated at fire time in case the habit was completed meanwhile.
+    if (deloadTimer) clearTimeout(deloadTimer)
+    deloadTimer = setTimeout(() => {
+      deloadTimer = null
+      const { habits: hs, entries: es, today: td, adjustments: adjNow } = get()
+      const h = hs.find((x) => x.id === habitId)
+      if (!h || h.tipo === 'binario' || isOneTime(h)) return
+      if (h.descida_recusada === td) return
+      if (alreadyAdjustedToday(adjNow, habitId, td)) return
+      const adj = evaluateAdjustment(h, es[habitId] || {}, td)
+      if (!adj || adj.motivo !== 'descida') return
+      set({
+        pendingDeload: {
+          habitId,
+          metaAnterior: h.meta_atual,
+          metaNova: adj.meta_nova,
+          metrics: deloadMetrics(h, es[habitId] || {}, td),
+        },
+      })
+    }, 2000)
   },
 
   async postCompleteChecks(habitId, entriesBefore, adjustmentsBefore) {
+    cancelPendingDeload()
     const { habits, entries, today, adjustments } = get()
     const habit = habits.find((h) => h.id === habitId)
     if (!habit) return

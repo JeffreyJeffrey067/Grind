@@ -68,6 +68,14 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
     commit(next)
   }
 
+  // Mark-met sets the entry to the goal (or removes it), so any local draft is
+  // stale the moment it runs — clear it first or the UI keeps showing the old
+  // value against a green "met" button.
+  async function markToday() {
+    setDraft(null)
+    await toggleToday(habit.id)
+  }
+
   async function saveNote() {
     await setNote(habit.id, today, note.trim() || '')
     setNoteDraft('')
@@ -185,7 +193,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               border: '1.5px solid rgba(52,211,153,0.7)',
               boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
             }}
-            onClick={() => toggleToday(habit.id)}
+            onClick={markToday}
           >
             {isDone ? t('detail.doneToday') : t('detail.markDone')}
           </button>
@@ -227,7 +235,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               border: '1.5px solid rgba(52,211,153,0.7)',
               boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
             }}
-            onClick={() => toggleToday(habit.id)}
+            onClick={markToday}
           >
             {isDone ? t('detail.doneToday') : t('detail.markDone')}
           </button>
