@@ -16,7 +16,7 @@ import DeloadModal from './components/DeloadModal.jsx'
 import CelebrationModal from './components/CelebrationModal.jsx'
 import { IconToday, IconProgress, IconHabits, IconCoach, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
-import { resubscribePush } from './services/push.js'
+import { resubscribePush, shareVapidKeyWithSW, listenForPushSubscriptionChanges } from './services/push.js'
 
 const TABS = [
   { id: 'hoje', key: 'tabHoje', Icon: IconToday },
@@ -82,7 +82,13 @@ export default function App() {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
       // Keep reminders working when the installed PWA is closed (Chromium).
       registerPeriodicSync()
+      // Give the SW the current VAPID key so pushsubscriptionchange can
+      // re-subscribe with the right key instead of a stale one.
+      shareVapidKeyWithSW()
+      // Persist SW-side subscription rotations into push_subscriptions.
+      listenForPushSubscriptionChanges()
       // Keep the server push subscription registered (silent, never prompts).
+      // Also repairs subscriptions created with an outdated key.
       resubscribePush()
     }
   }, [init])

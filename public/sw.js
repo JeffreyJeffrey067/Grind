@@ -37,7 +37,18 @@ self.addEventListener('activate', (event) => {
 const SW_DB = 'grind-sw'
 const SW_STORE = 'kv'
 const SNAPSHOT_KEY = 'notify-snapshot'
+const VAPID_KEY = 'vapid-public'
 const PERIODIC_TAG = 'grind-notify'
+
+// Minimal base64url → Uint8Array (no imports in sw.js).
+function base64UrlToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String || '').replace(/-/g, '+').replace(/_/g, '/') + padding
+  const raw = atob(base64)
+  const output = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i)
+  return output
+}
 
 function openKv() {
   return new Promise((resolve) => {
@@ -139,8 +150,17 @@ self.addEventListener('periodicsync', (event) => {
 })
 
 // Wake shortly after the reminder time even if periodic sync hasn't run yet.
+// The page also forwards the current VAPID public key here on every launch so
+// `pushsubscriptionchange` can re-subscribe with the CORRECT key (an SW-side
+// subscribe without a key is how a device ends up silently ignoring pushes).
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'grind:notify-check') event.waitUntil(fireSnapshot())
+  if (event.data && event.data.type === 'grind:notify-check') {
+    event.waitUntil(fireSnapshot())
+    return
+  }
+  if (event.data && event.data.type === 'grind:vapid-key' && typeof event.data.key === 'string') {
+    event.waitUntil(idbSet(VAPID_KEY, event.data.key))
+  }
 })
 
 // ---------------------------------------------------------------------------
@@ -165,11 +185,18 @@ self.addEventListener('push', (event) => {
 })
 
 // Keep the push subscription alive if the server rotation invalidates it.
+// MUST re-subscribe with the stored applicationServerKey: subscribing without
+// one binds the new subscription to a stale key and pushes silently stop.
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil(
     (async () => {
       try {
-        const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true })
+        const key = await idbGet(VAPID_KEY)
+        const options = { userVisibleOnly: true }
+        if (key && typeof key === 'string') {
+          options.applicationServerKey = base64UrlToUint8Array(key)
+        }
+        const sub = await self.registration.pushManager.subscribe(options)
         const clientsList = await self.clients.matchAll({ type: 'window' })
         const client = clientsList[0]
         if (client) {

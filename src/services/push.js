@@ -1,5 +1,6 @@
 import { supabase, isConfigured, SUPABASE_URL } from '../lib/supabase.js'
 import { useAuth } from '../store/auth.js'
+import { base64UrlToUint8Array, detectKeyMismatch } from './pushKeys.js'
 
 export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || ''
 
@@ -32,12 +33,39 @@ export function isIOS() {
 }
 
 export function urlBase64ToUint8Array(base64String) {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String || '').replace(/-/g, '+').replace(/_/g, '/') + padding
-  const raw = atob(base64)
-  const output = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i)
-  return output
+  return base64UrlToUint8Array(base64String)
+}
+
+// ---------------------------------------------------------------------------
+// VAPID key provenance: the key used when the current subscription was
+// created, recorded in localStorage. Without it, platforms that do not expose
+// `subscription.options.applicationServerKey` (iOS Safari) make mismatch
+// detection impossible and silently-dead subscriptions linger forever.
+// ---------------------------------------------------------------------------
+const SUB_KEY_STORAGE = 'grind.push.key'
+
+function getStoredSubKey() {
+  try {
+    return localStorage.getItem(SUB_KEY_STORAGE) || ''
+  } catch {
+    return ''
+  }
+}
+
+function recordSubKey(key) {
+  try {
+    if (key) localStorage.setItem(SUB_KEY_STORAGE, key)
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearStoredSubKey() {
+  try {
+    localStorage.removeItem(SUB_KEY_STORAGE)
+  } catch {
+    /* ignore */
+  }
 }
 
 async function getRegistration() {
@@ -74,7 +102,26 @@ export async function subscribeToPush() {
     if (!reg?.pushManager) return { ok: false, reason: 'unsupported' }
 
     // Keep any existing subscription for this origin, otherwise create one.
+    // A subscription created with a DIFFERENT applicationServerKey (e.g. after
+    // a VAPID key rotation) looks healthy but the push service silently drops
+    // every message signed with the current key — recreate it in that case.
     let sub = await reg.pushManager.getSubscription()
+    if (
+      sub &&
+      detectKeyMismatch({
+        storedKey: getStoredSubKey(),
+        currentKey: VAPID_PUBLIC_KEY,
+        optionsKey: sub.options?.applicationServerKey,
+      })
+    ) {
+      clearStoredSubKey()
+      try {
+        await sub.unsubscribe()
+      } catch {
+        /* stale subscription disappears eventually; continue */
+      }
+      sub = null
+    }
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
@@ -100,6 +147,7 @@ export async function subscribeToPush() {
       { onConflict: 'endpoint' },
     )
     if (error) return { ok: false, reason: 'error' }
+    recordSubKey(VAPID_PUBLIC_KEY)
     return { ok: true }
   } catch {
     return { ok: false, reason: 'error' }
@@ -120,6 +168,27 @@ export async function resubscribePush() {
     if (!reg?.pushManager) return
     const existing = await reg.pushManager.getSubscription()
     if (existing) {
+      // Repair subscriptions bound to an outdated VAPID key: without this, a
+      // rotated key means the server "sends" forever and nothing ever shows.
+      if (
+        detectKeyMismatch({
+          storedKey: getStoredSubKey(),
+          currentKey: VAPID_PUBLIC_KEY,
+          optionsKey: existing.options?.applicationServerKey,
+        })
+      ) {
+        clearStoredSubKey()
+        try {
+          await existing.unsubscribe()
+        } catch {
+          /* ignore */
+        }
+        if (isConfigured() && supabase) {
+          await supabase.from('push_subscriptions').delete().eq('endpoint', existing.endpoint)
+        }
+        await subscribeToPush()
+        return
+      }
       // Ensure the row still exists in the cloud (e.g. after DB restore).
       const json = existing.toJSON()
       const keys = json.keys || {}
@@ -152,6 +221,7 @@ export async function unsubscribeFromPush() {
     if (sub) {
       const endpoint = sub.endpoint
       await sub.unsubscribe()
+      clearStoredSubKey()
       if (isConfigured() && supabase && useAuth.getState().user) {
         await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
       }
@@ -179,6 +249,60 @@ export async function syncPushPreferences(patch) {
     return { ok: !error }
   } catch {
     return { ok: false, reason: 'error' }
+  }
+}
+
+/**
+ * sw.js re-subscribes on `pushsubscriptionchange` and posts the new endpoint
+ * to any open window (type 'grind:push-subscription'). This listener makes the
+ * page actually persist that rotated subscription — previously the message was
+ * sent and nobody handled it, so the rotated subscription never reached the
+ * `push_subscriptions` table. Idempotent; call once at app start.
+ */
+export function listenForPushSubscriptionChanges() {
+  try {
+    if (!('serviceWorker' in navigator)) return
+    navigator.serviceWorker.addEventListener('message', async (event) => {
+      try {
+        if (event.data?.type !== 'grind:push-subscription') return
+        const reg = await getRegistration()
+        const sub = await reg?.pushManager?.getSubscription()
+        const json = sub?.toJSON()
+        const keys = json?.keys || {}
+        if (!json?.endpoint || !keys.p256dh || !keys.auth) return
+        if (!isConfigured() || !supabase || !useAuth.getState().user) return
+        await supabase.from('push_subscriptions').upsert(
+          {
+            endpoint: json.endpoint,
+            user_id: useAuth.getState().user.id,
+            p256dh: keys.p256dh,
+            auth: keys.auth,
+            user_agent: navigator.userAgent,
+          },
+          { onConflict: 'endpoint' },
+        )
+      } catch {
+        /* best effort */
+      }
+    })
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * Push the current VAPID public key down to the service worker (IDB kv key
+ * `vapid-public`). sw.js needs it to re-subscribe from `pushsubscriptionchange`
+ * with the right key — an SW-side subscribe WITHOUT the key is exactly how a
+ * device ends up with a subscription bound to a stale/undefined key.
+ */
+export async function shareVapidKeyWithSW() {
+  try {
+    if (!VAPID_PUBLIC_KEY || !('serviceWorker' in navigator)) return
+    const reg = await navigator.serviceWorker.ready
+    reg.active?.postMessage({ type: 'grind:vapid-key', key: VAPID_PUBLIC_KEY })
+  } catch {
+    /* best effort */
   }
 }
 

@@ -6,7 +6,7 @@ import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
 import { useAuth } from '../store/auth.js'
-import { isSupported, getPermission, requestPermission, runCheck } from '../services/notifications.js'
+import { isSupported, getPermission, requestPermission, runCheck, showNotification } from '../services/notifications.js'
 import { subscribeToPush, unsubscribeFromPush, syncPushPreferences } from '../services/push.js'
 import { syncWithCloud, getLastSyncAt } from '../services/sync.js'
 import { MANTRAS } from '../logic/onboarding.js'
@@ -151,6 +151,27 @@ export default function Settings() {
     } else {
       setNotifMsg(t('settings.notifPermissionDenied'))
     }
+  }
+
+  // Fires the exact same notification path as real reminders, so a success
+  // here proves permission + SW notification delivery on this device. If this
+  // shows but scheduled reminders never do, the problem is scheduling/push,
+  // not display.
+  async function onTestNotification() {
+    setNotifMsg(null)
+    if (!isSupported()) {
+      setNotifMsg(t('settings.notifUnsupported'))
+      return
+    }
+    if (getPermission() !== 'granted') {
+      setNotifMsg(t('settings.notifPermissionDenied'))
+      return
+    }
+    const ok = await showNotification(t('notifications.dailyTitle'), {
+      body: t('settings.testNotifBody'),
+      tag: 'grind-test',
+    })
+    setNotifMsg(ok ? t('settings.testNotifOk') : t('settings.testNotifFail'))
   }
 
   async function onExport() {
@@ -409,6 +430,10 @@ export default function Settings() {
           <span className="text-sm font-semibold">{t('settings.master')}</span>
           <Toggle label={t('settings.master')} on={notificationsEnabled} onChange={onMaster} />
         </div>
+
+        <button className="btn-outline-brand mt-3 w-full text-xs" onClick={onTestNotification}>
+          {t('settings.testNotif')}
+        </button>
 
         {notificationsEnabled && (
           <motion.div
