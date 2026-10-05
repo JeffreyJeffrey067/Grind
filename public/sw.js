@@ -168,6 +168,11 @@ self.addEventListener('message', (event) => {
 // ---------------------------------------------------------------------------
 
 self.addEventListener('push', (event) => {
+  // Web Push REQUIRES a visible notification. Without permission the show()
+  // below throws or the platform silently force-shows one — neither is good.
+  // Bail out cleanly; the next app open reconciles everything anyway.
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+
   let payload = {}
   try {
     payload = event.data ? event.data.json() : {}

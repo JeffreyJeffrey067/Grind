@@ -1,5 +1,8 @@
-import Groq from 'groq-sdk'
 import { COACH_SYSTEM_PROMPT, buildCoachPrompt, validateQuestion, COACH_TYPES, COACH_MAX_QUESTION } from '../src/logic/coach.js'
+
+// Groq speaks the OpenAI chat-completions dialect; a direct fetch keeps this
+// serverless function dependency-free and its cold start tiny.
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 const PRIMARY_MODEL = 'openai/gpt-oss-20b'
 const UPSTREAM_TIMEOUT_MS = 15000
@@ -73,20 +76,34 @@ export default async function handler(req, res) {
 
   log('info', 'coach-calling', { model: PRIMARY_MODEL })
 
-  const groq = new Groq({ apiKey: key, timeout: UPSTREAM_TIMEOUT_MS })
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS)
 
   try {
-    const completion = await groq.chat.completions.create(
-      {
-        messages,
+    const upstream = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
         model: PRIMARY_MODEL,
+        messages,
         temperature: 0.6,
         max_tokens: MAX_OUTPUT_TOKENS,
-      },
-      { signal: ctrl.signal },
-    )
+      }),
+      signal: ctrl.signal,
+    })
+
+    if (!upstream.ok) {
+      const status = upstream.status
+      log('error', 'coach-groq-error', { model: PRIMARY_MODEL, status, msg: (await upstream.text().catch(() => '')).slice(0, 200) })
+      if (status === 401 || status === 403) return respond(res, 502, { ok: false, error: 'upstream' })
+      if (status === 429) return respond(res, 429, { ok: false, error: 'rate-limit' })
+      return respond(res, 502, { ok: false, error: 'upstream' })
+    }
+
+    const completion = await upstream.json()
 
     const finishReason = completion?.choices?.[0]?.finish_reason || 'none'
     const content = completion?.choices?.[0]?.message?.content
@@ -111,19 +128,12 @@ export default async function handler(req, res) {
 
     respond(res, 200, { ok: true, text })
   } catch (e) {
-    clearTimeout(timer)
-
     if (e && e.name === 'AbortError') {
       log('warn', 'coach-timeout', { model: PRIMARY_MODEL })
       return respond(res, 504, { ok: false, error: 'timeout' })
     }
 
-    const status = e?.status || e?.statusCode
-    log('error', 'coach-groq-error', { model: PRIMARY_MODEL, status, msg: e?.message || String(e) })
-
-    if (status === 401 || status === 403) return respond(res, 502, { ok: false, error: 'upstream' })
-    if (status === 429) return respond(res, 429, { ok: false, error: 'rate-limit' })
-
+    log('error', 'coach-groq-error', { model: PRIMARY_MODEL, msg: e?.message || String(e) })
     respond(res, 502, { ok: false, error: 'upstream' })
   } finally {
     clearTimeout(timer)

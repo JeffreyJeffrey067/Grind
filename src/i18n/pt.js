@@ -246,7 +246,7 @@ export default {
   },
 
   celebration: {
-    streakLabel: 'dias de streak',
+    streakLabel: (n) => (n === 1 ? 'dia de streak' : 'dias de streak'),
     newBest: 'Recorde pessoal',
     sub: 'A evidência acumula. Agora não fodas isto.',
     go: 'Fechar',
@@ -369,7 +369,7 @@ export default {
     addLater: 'Adiciona mais quando quiseres. Isto é só o início.',
     error: 'Não foi possível concluir a configuração. Tenta novamente.',
     backAria: 'Voltar',
-    step: (n) => `Passo ${n} / 4`,
+    step: (n) => `Passo ${n} / 3`,
     progress: (current, total) => `Passo ${current} de ${total} da configuração`,
     continue: 'CONTINUAR',
     start: 'COMEÇAR',

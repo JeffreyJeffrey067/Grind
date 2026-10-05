@@ -10,3 +10,6 @@ dist-ssr
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Local logs
+*.log

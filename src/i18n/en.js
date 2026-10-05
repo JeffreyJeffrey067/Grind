@@ -362,7 +362,7 @@ export default {
     addLater: 'Add more anytime. This is just the fucking start.',
     error: 'Could not finish setup. Please try again.',
     backAria: 'Back',
-    step: (n) => `Step ${n} / 4`,
+    step: (n) => `Step ${n} / 3`,
     progress: (current, total) => `Onboarding step ${current} of ${total}`,
     continue: 'CONTINUE',
     start: 'START GRINDING',

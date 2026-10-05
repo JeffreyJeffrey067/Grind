@@ -1,4 +1,4 @@
-import { db } from '../db/db.js'
+import { db, pruneOldTombstones } from '../db/db.js'
 import { supabase, isConfigured } from '../lib/supabase.js'
 
 // Local Dexie tables mapped to their cloud equivalents. IDs are preserved:
@@ -89,6 +89,9 @@ export async function syncWithCloud(userId, { push = true, pull = true } = {}) {
     return { ok: true, skipped: true }
   }
   try {
+    // Tombstones older than 90 days can never resurrect anything — prune them
+    // opportunistically so the deletions table doesn't grow forever.
+    await pruneOldTombstones()
     const pushed = { habits: 0, entries: 0, adjustments: 0, goals: 0, milestones: 0 }
     if (push) {
       for (const t of TABLES) pushed[t.local] = await pushTable(userId, t)

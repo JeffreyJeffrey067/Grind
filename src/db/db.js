@@ -129,11 +129,20 @@ export async function updateHabit(id, patch) {
 }
 
 export async function deleteHabit(id) {
+  // Entries and adjustments are deleted with the habit AND recorded as
+  // tombstones — without them, cloud sync pulls the rows right back (local
+  // deletion followed by a cloud row that is "newer" than nothing) and deleted
+  // habits resurrect themselves on the next sync.
   await db.transaction('rw', db.habits, db.entries, db.adjustments, db.deletions, async () => {
+    const entryIds = await db.entries.where('habit_id').equals(id).primaryKeys()
     await db.habits.delete(id)
     await db.entries.where('habit_id').equals(id).delete()
     await db.adjustments.where('habit_id').equals(id).delete()
     await addTombstone('habits', id)
+    for (const entryId of entryIds) {
+      // eslint-disable-next-line no-await-in-loop
+      await addTombstone('entries', entryId)
+    }
   })
 }
 
@@ -237,7 +246,10 @@ export async function updateGoal(id, patch) {
 }
 
 export async function deleteGoal(id) {
+  // Same tombstone logic as deleteHabit: milestones must not resurrect from
+  // the cloud after a local deletion.
   await db.transaction('rw', db.goals, db.milestones, db.habits, db.deletions, async () => {
+    const milestoneIds = await db.milestones.where('goal_id').equals(id).primaryKeys()
     await db.goals.delete(id)
     await db.milestones.where('goal_id').equals(id).delete()
     await db.habits.where('goal_id').equals(id).modify((h) => {
@@ -245,6 +257,10 @@ export async function deleteGoal(id) {
       h.updated_at = nowIso()
     })
     await addTombstone('goals', id)
+    for (const milestoneId of milestoneIds) {
+      // eslint-disable-next-line no-await-in-loop
+      await addTombstone('milestones', milestoneId)
+    }
   })
 }
 
@@ -274,6 +290,22 @@ export async function updateMilestone(id, patch) {
 export async function deleteMilestone(id) {
   await db.milestones.delete(id)
   await addTombstone('milestones', id)
+}
+
+/**
+ * Tombstones pile up forever unless pruned. Cloud rows that are older than
+ * CUT (and were already deleted) can never legitimately return: a resurrection
+ * requires the cloud row to be newer than the deletion, and that window is
+ * measured in minutes (the next sync), not months.
+ */
+export async function pruneOldTombstones() {
+  const CUT = 90 * 24 * 60 * 60 * 1000 // 90 days
+  const cutoff = new Date(Date.now() - CUT).toISOString()
+  try {
+    await db.deletions.where('deleted_at').below(cutoff).delete()
+  } catch {
+    /* best effort — worst case tombstones accumulate */
+  }
 }
 
 export async function exportData() {
@@ -308,7 +340,7 @@ export async function importData(payload) {
   const adjustments = payload.adjustments.map((a) => ({ ...a }))
   const goals = Array.isArray(payload.goals) ? payload.goals.map((g) => ({ ...g })) : []
   const milestones = Array.isArray(payload.milestones) ? payload.milestones.map((m) => ({ ...m })) : []
-  await db.transaction('rw', db.habits, db.entries, db.adjustments, db.goals, db.milestones, async () => {
+  await db.transaction('rw', db.habits, db.entries, db.adjustments, db.goals, db.milestones, db.deletions, async () => {
     await db.habits.clear()
     await db.entries.clear()
     await db.adjustments.clear()
@@ -319,6 +351,9 @@ export async function importData(payload) {
     await db.adjustments.bulkAdd(adjustments)
     if (goals.length) await db.goals.bulkAdd(goals)
     if (milestones.length) await db.milestones.bulkAdd(milestones)
+    // The imported state IS the truth now. Old tombstones would silently
+    // delete restored rows from the cloud on the next sync.
+    await db.deletions.clear()
   })
   return { habits, entries, adjustments, goals, milestones }
 }
