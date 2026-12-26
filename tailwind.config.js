@@ -17,15 +17,10 @@ export default {
           500: '#8b5cf6',
           600: '#7c3aed',
         },
-        gold: '#facc15',
       },
       fontFamily: {
         display: ['Sora', 'Inter', 'system-ui', 'sans-serif'],
         body: ['Inter', 'system-ui', 'sans-serif'],
-      },
-      boxShadow: {
-        glow: '0 0 24px -6px var(--tw-shadow-color)',
-        'glow-brand': '0 0 32px -8px rgba(167, 139, 250, 0.55)',
       },
     },
   },

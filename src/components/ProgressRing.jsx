@@ -29,7 +29,6 @@ export default function ProgressRing({ pct, color, size = 64, stroke = 6, childr
           initial={false}
           animate={{ strokeDashoffset: offset }}
           transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 90, damping: 18 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color}66)` }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>

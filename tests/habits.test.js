@@ -138,10 +138,9 @@ describe('Habits — eliminação sem controlos órfãos', () => {
     const html = renderHabits()
     expect(html).toContain('Treino diário')
     expect(html).toContain('Ler 20 min')
-    // Estado normal: apenas o lixo (aria-label) — nunca os botões de confirmação.
+    // Estado normal: botão de apagar presente — nunca os botões de confirmação.
     expect(html).toContain('aria-label="habits.delete"')
     expect(html).not.toContain('habits.no')
-    expect(html).not.toContain('>habits.delete<')
   })
 
   it('eliminar um hábito faz o cartão e os controlos desaparecerem', () => {
@@ -157,7 +156,7 @@ describe('Habits — eliminação sem controlos órfãos', () => {
     expect(after).not.toContain('Treino diário')
     // Não ficam controlos de confirmação montados.
     expect(after).not.toContain('habits.no')
-    expect(after).not.toContain('>habits.delete<')
+    expect(after).not.toContain('habits.no')
     // A lista permanece consistente com os restantes hábitos.
     expect(after).toContain('Ler 20 min')
   })
@@ -180,7 +179,7 @@ describe('Habits — eliminação sem controlos órfãos', () => {
     expect(html).toContain('Treino diário')
     expect(html).not.toContain('Ler 20 min')
     expect(html).not.toContain('habits.no')
-    expect(html).not.toContain('>habits.delete<')
+    expect(html).not.toContain('habits.no')
   })
 
   it('hábitos pontual e diário eliminam ambos sem resíduos', () => {
@@ -228,7 +227,7 @@ describe('Habits — eliminação sem controlos órfãos', () => {
     // O hábito diário já não existe, os seus controlos não devem aparecer
     expect(html).not.toContain('Treino diário')
     // Confirmar que não há estado de confirmação pendente para o hábito removido
-    expect(html).not.toContain('>habits.delete<')
+    expect(html).not.toContain('habits.no')
   })
 
   it('eliminar o último hábito ativo não deixa resíduos visuais', () => {
@@ -263,7 +262,7 @@ describe('Habits — eliminação sem controlos órfãos', () => {
     expect(html).toContain('Treino diário')
     expect(html).not.toContain('Pagar a fatura')
     // Sem controlos órfãos
-    expect(html).not.toContain('>habits.delete<')
+    expect(html).not.toContain('habits.no')
   })
 })
 
@@ -288,8 +287,8 @@ describe('HabitModal — criação de hábito e fecho do modal', () => {
     // O modal deve renderizar o título e o botão de submit
     expect(html).toContain('modal.newTitle')
     expect(html).toContain('modal.submit')
-    // O botão de fechar (✕) existe
-    expect(html).toContain('✕')
+    // O botão de fechar existe
+    expect(html).toContain('common.close')
   })
 
   it('o botão ✕ chama onClose', () => {

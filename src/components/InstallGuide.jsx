@@ -59,7 +59,7 @@ export default function InstallGuide({ open, onClose }) {
                 aria-label={t('common.close')}
                 className="tap -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-zinc-500 hover:text-zinc-200"
               >
-                ✕
+                ×
               </button>
             </div>
 

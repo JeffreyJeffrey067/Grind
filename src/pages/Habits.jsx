@@ -36,7 +36,7 @@ export default function Habits({ onAdd }) {
     if (confirming === h.id) {
       return (
         <div className="flex gap-1.5">
-          <button className="tap btn !px-2 !py-1 text-xs font-bold text-rose-400" onClick={() => confirmDelete(() => setConfirming(null), removeHabit, h.id)}>
+          <button className="tap btn !px-2 !py-1 text-xs font-bold text-zinc-100" onClick={() => confirmDelete(() => setConfirming(null), removeHabit, h.id)}>
             {t('habits.delete')}
           </button>
           <button className="tap btn-ghost !px-2 !py-1 text-xs" onClick={() => setConfirming(null)}>
@@ -63,8 +63,8 @@ export default function Habits({ onAdd }) {
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
           />
         </button>
-        <button className="-m-1 flex h-11 w-11 items-center justify-center text-lg text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
-          🗑
+        <button className="tap -m-1 flex h-11 w-11 items-center justify-center text-xs font-semibold text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
+          {t('habits.delete')}
         </button>
       </>
     )
@@ -82,7 +82,7 @@ export default function Habits({ onAdd }) {
       </button>
 
       {active.length > 0 && (
-        <p className="mt-3 text-[11px] text-zinc-500">⠿ {t('habits.reorderAria')}</p>
+        <p className="mt-3 text-[11px] text-muted">{t('habits.reorderAria')}</p>
       )}
 
       <div className="mt-4">
@@ -100,8 +100,8 @@ export default function Habits({ onAdd }) {
                 initial={reduce ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <span className="flex h-10 w-6 shrink-0 cursor-grab select-none items-center justify-center text-lg text-muted active:cursor-grabbing" aria-hidden>
-                  ⠿
+                <span className="flex h-10 w-5 shrink-0 cursor-grab select-none items-center justify-center text-sm text-muted active:cursor-grabbing" aria-hidden>
+                  ⋮⋮
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(167,139,250,0.14)' }}>
                   {h.icone}

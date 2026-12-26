@@ -28,9 +28,8 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
-  const showMeta = form.tipo !== 'binario' && form.tipo !== 'onetime'
+  const showMeta = form.tipo === 'quantidade' || form.tipo === 'duracao'
   const showFreq = form.tipo !== 'onetime'
-  const showProg = form.tipo !== 'onetime'
 
   return (
     <AnimatePresence>
@@ -51,22 +50,24 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             animate={{ y: 0 }}
             exit={reduce ? { y: 0 } : { y: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl border-t border-line bg-panel no-scrollbar"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl border-t border-line bg-panel no-scrollbar"
           >
             <div className="shrink-0 px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 id="habit-modal-title" className="text-lg font-extrabold">{initial ? t('modal.editTitle') : t('modal.newTitle')}</h2>
+                  <h2 id="habit-modal-title" className="text-lg font-bold text-zinc-50">
+                    {initial ? t('modal.editTitle') : t('modal.newTitle')}
+                  </h2>
                   <p className="text-xs text-muted">{t('modal.subtitle')}</p>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label={t('common.close')}
-                  className="tap -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-zinc-500 hover:text-zinc-200"
+                  className="tap -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-muted"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
             </div>
@@ -74,7 +75,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
             <div className="mt-5 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5 no-scrollbar">
               <Field label={t('modal.name')}>
                 <input
-                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
                   placeholder={t('modal.namePh')}
                   value={form.nome}
                   onChange={(e) => set('nome', e.target.value)}
@@ -89,6 +90,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       key={tipo.value}
                       type="button"
                       onClick={() => set('tipo', tipo.value)}
+                      aria-pressed={form.tipo === tipo.value}
                       className={`tap rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                         form.tipo === tipo.value
                           ? 'border-brand-400 bg-brand-400/15 text-brand-200'
@@ -105,7 +107,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 <Field label={t('modal.dueDate')}>
                   <input
                     type="date"
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
                     style={{ colorScheme: 'dark' }}
                     value={form.data_prazo}
                     onChange={(e) => set('data_prazo', e.target.value)}
@@ -119,14 +121,14 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                     <input
                       type="number"
                       min={1}
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
                       value={form.meta_atual}
                       onChange={(e) => set('meta_atual', e.target.value)}
                     />
                   </Field>
                   <Field label={t('modal.unit')}>
                     <input
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
+                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
                       placeholder={form.tipo === 'duracao' ? 'min' : t('modal.unitPh')}
                       value={form.unidade}
                       onChange={(e) => set('unidade', e.target.value)}
@@ -139,95 +141,103 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
               {showFreq && (
                 <Field label={t('modal.freq')}>
                   <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => set('frequencia', 'diaria')}
-                    className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      form.frequencia === 'diaria'
-                        ? 'border-brand-400 bg-brand-400/15 text-brand-200'
-                        : 'border-line bg-panel2 text-zinc-400'
-                    }`}
-                  >
-                    {t('modal.daysAll')}
-                  </button>
-                  {weekdays.map((w, i) => (
                     <button
-                      key={i}
                       type="button"
-                      onClick={() => {
-                        const cur = form.frequencia === 'diaria' ? [] : form.frequencia
-                        const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
-                        set('frequencia', next.length ? next : 'diaria')
-                      }}
+                      onClick={() => set('frequencia', 'diaria')}
+                      aria-pressed={form.frequencia === 'diaria'}
                       className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                        form.frequencia !== 'diaria' && form.frequencia.includes(i)
+                        form.frequencia === 'diaria'
                           ? 'border-brand-400 bg-brand-400/15 text-brand-200'
                           : 'border-line bg-panel2 text-zinc-400'
                       }`}
                     >
-                      {w}
+                      {t('modal.daysAll')}
                     </button>
-                  ))}
+                    {weekdays.map((w, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          const cur = form.frequencia === 'diaria' ? [] : form.frequencia
+                          const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
+                          set('frequencia', next.length ? next : 'diaria')
+                        }}
+                        aria-pressed={form.frequencia !== 'diaria' && form.frequencia.includes(i)}
+                        className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          form.frequencia !== 'diaria' && form.frequencia.includes(i)
+                            ? 'border-brand-400 bg-brand-400/15 text-brand-200'
+                            : 'border-line bg-panel2 text-zinc-400'
+                        }`}
+                      >
+                        {w}
+                      </button>
+                    ))}
                   </div>
                 </Field>
               )}
 
-              <Field label={t('modal.icon')}>
-                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-                  {ICONS.map((ic) => (
-                    <button
-                      key={ic}
-                      type="button"
-                      onClick={() => set('icone', ic)}
-                      aria-label={`${t('modal.icon')}: ${ic}`}
-                      aria-pressed={form.icone === ic}
-                      className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
-                        form.icone === ic ? 'bg-brand-400/20 ring-2 ring-brand-300' : 'bg-panel2 hover:bg-zinc-800'
-                      }`}
-                    >
-                      {ic}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-
-              {showMeta && (
-                <Field label={t('modal.step')}>
-                  <input
-                    type="number"
-                    min={1}
-                    className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                    value={form.passo}
-                    onChange={(e) => set('passo', e.target.value)}
-                  />
-                </Field>
-              )}
-
-              {showProg && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t('modal.upDays')}>
-                    <input
-                      type="number"
-                      min={1}
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                      value={form.dias_sucesso_seguidos}
-                      onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
-                    />
+              <details className="rounded-xl border border-line bg-panel2/60 px-3 py-2.5">
+                <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-muted">
+                  {t('modal.more')}
+                </summary>
+                <div className="mt-4 space-y-4">
+                  <Field label={t('modal.icon')}>
+                    <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+                      {ICONS.map((ic) => (
+                        <button
+                          key={ic}
+                          type="button"
+                          onClick={() => set('icone', ic)}
+                          aria-label={`${t('modal.icon')}: ${ic}`}
+                          aria-pressed={form.icone === ic}
+                          className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
+                            form.icone === ic ? 'bg-brand-400/20 ring-2 ring-brand-300' : 'bg-panel hover:bg-zinc-800'
+                          }`}
+                        >
+                          {ic}
+                        </button>
+                      ))}
+                    </div>
                   </Field>
-                  <Field label={t('modal.downFails')}>
-                    <input
-                      type="number"
-                      min={1}
-                      className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                      value={form.falhas_semana}
-                      onChange={(e) => set('falhas_semana', e.target.value)}
-                    />
-                  </Field>
+
+                  {showMeta && (
+                    <>
+                      <Field label={t('modal.step')}>
+                        <input
+                          type="number"
+                          min={1}
+                          className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
+                          value={form.passo}
+                          onChange={(e) => set('passo', e.target.value)}
+                        />
+                      </Field>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label={t('modal.upDays')}>
+                          <input
+                            type="number"
+                            min={1}
+                            className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
+                            value={form.dias_sucesso_seguidos}
+                            onChange={(e) => set('dias_sucesso_seguidos', e.target.value)}
+                          />
+                        </Field>
+                        <Field label={t('modal.downFails')}>
+                          <input
+                            type="number"
+                            min={1}
+                            className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
+                            value={form.falhas_semana}
+                            onChange={(e) => set('falhas_semana', e.target.value)}
+                          />
+                        </Field>
+                      </div>
+                    </>
+                  )}
                 </div>
-              )}
+              </details>
             </div>
 
-            <div className="shrink-0 border-t border-line bg-panel px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.9)]">
+            <div className="shrink-0 border-t border-line bg-panel px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
               <button
                 type="button"
                 disabled={!form.nome.trim() || submitting}
@@ -274,7 +284,7 @@ function blank(initial) {
   }
   return {
     nome: '',
-    icone: '💪',
+    icone: ICONS[0],
     cor: PALETTE[0],
     tipo: 'binario',
     meta_atual: '1',
@@ -290,9 +300,7 @@ function blank(initial) {
 function Field({ label, children }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
-        {label}
-      </label>
+      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">{label}</label>
       {children}
     </div>
   )

@@ -3,19 +3,17 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 
-const STYLE = {
-  'adjust-up': { border: '#facc1555', accent: '#facc15', icon: '📈' },
-  'adjust-down': { border: '#a78bfa55', accent: '#a78bfa', icon: '📉' },
-  best: { border: '#facc1555', accent: '#facc15', icon: '🏆' },
-}
-
 function Toast({ toast }) {
   const reduce = useReducedMotion()
   const { t } = useT()
   const dismissToast = useStore((s) => s.dismissToast)
-  const style = STYLE[toast.kind]
 
-  const title = toast.kind === 'best' ? t('toast.bestTitle') : t('toast.adjustUpTitle')
+  const title =
+    toast.kind === 'best'
+      ? t('toast.bestTitle')
+      : toast.kind === 'adjust-down'
+        ? t('toast.adjustDownTitle')
+        : t('toast.adjustUpTitle')
   const body =
     toast.kind === 'best'
       ? t('toast.best', toast.habitNome, toast.streak)
@@ -31,23 +29,15 @@ function Toast({ toast }) {
   return (
     <motion.div
       layout
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.95 }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
       onClick={() => dismissToast(toast.id)}
-      className="relative mx-4 w-[calc(100%-2rem)] cursor-pointer rounded-2xl border bg-panel2/95 p-4 backdrop-blur"
-      style={{ borderColor: style.border }}
+      className="relative mx-4 w-[calc(100%-2rem)] cursor-pointer rounded-xl border border-line bg-panel2 p-4"
     >
-      <div className="flex items-start gap-3">
-        <span className="text-2xl">{style.icon}</span>
-        <div>
-          <p className="text-sm font-bold" style={{ color: style.accent }}>
-            {title}
-          </p>
-          <p className="mt-0.5 text-sm text-zinc-300">{body}</p>
-        </div>
-      </div>
+      <p className="text-sm font-semibold text-zinc-100">{title}</p>
+      <p className="mt-0.5 text-sm text-muted">{body}</p>
     </motion.div>
   )
 }

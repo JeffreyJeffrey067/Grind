@@ -66,14 +66,6 @@ select:focus-visible,
   inset: -8px;
 }
 
-.text-glow-brand {
-  text-shadow: 0 0 30px rgba(167, 139, 250, 0.6);
-}
-
-.text-glow-success {
-  text-shadow: 0 0 30px rgba(52, 211, 153, 0.6);
-}
-
 @layer components {
   .card {
     @apply rounded-2xl border border-line bg-panel p-4;
@@ -85,9 +77,7 @@ select:focus-visible,
     @apply btn bg-zinc-100 text-zinc-900 hover:bg-white;
   }
   .btn-brand {
-    @apply btn text-[#0a0a0a] hover:brightness-110;
-    background: linear-gradient(180deg, #c4b5fd, #a78bfa);
-    box-shadow: 0 0 28px -6px rgba(167, 139, 250, 0.7);
+    @apply btn bg-brand-400 text-[#0a0a0a] hover:brightness-110;
   }
   .btn-ghost {
     @apply btn border border-line bg-panel2 text-zinc-300 hover:border-zinc-600;
@@ -126,14 +116,6 @@ input[type='range']::-moz-range-thumb {
   cursor: pointer;
 }
 
-@keyframes float-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-.animate-float-slow {
-  animation: float-slow 3s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -146,9 +128,5 @@ input[type='range']::-moz-range-thumb {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .animate-float-slow {
-    animation: none !important;
   }
 }

@@ -130,7 +130,7 @@ export default function Settings() {
   return (
     <div className="px-4 pt-6 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-black tracking-tight">{t('settings.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-50">{t('settings.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
       </motion.div>
 
@@ -194,7 +194,7 @@ export default function Settings() {
           </motion.div>
         )}
 
-        {notifMsg && <p className="mt-3 text-xs font-semibold text-gold">{notifMsg}</p>}
+        {notifMsg && <p className="mt-3 text-xs font-semibold text-brand-300">{notifMsg}</p>}
       </div>
 
       <div className="card mt-4">
@@ -219,7 +219,7 @@ export default function Settings() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className={`mt-4 text-center text-sm font-bold ${
-            status === 'error' ? 'text-rose-400' : 'text-brand-300'
+            status === 'error' ? 'text-zinc-300' : 'text-brand-300'
           }`}
         >
           {status === 'exported' && t('settings.exported')}
@@ -279,8 +279,7 @@ function Toggle({ label, on, onChange }) {
       aria-label={label}
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${on ? '' : 'bg-zinc-700'}`}
-      style={on ? { background: '#34d399', boxShadow: '0 0 14px -2px rgba(52,211,153,0.9)' } : {}}
+      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${on ? 'bg-brand-400' : 'bg-zinc-700'}`}
     >
       <motion.span
         layout

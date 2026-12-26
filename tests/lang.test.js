@@ -137,10 +137,17 @@ describe('i18n structure', () => {
     expect(keyTree(pt)).toEqual(keyTree(en))
   })
 
-  it('contains the onboarding language selection strings in both languages', () => {
-    expect(en.onboarding.langTitle).toBe('Choose your language.')
-    expect(pt.onboarding.langTitle).toBe('Escolhe o teu idioma.')
+  it('keeps both languages free of profanity', () => {
+    const bad = /\b(fuck\w*|shit\w*|merda\w*|caralho\w*|porra\w*|foda\w*|foder\w*|puta\w*|bosta\w*)\b/i
+    expect(JSON.stringify(en)).not.toMatch(bad)
+    expect(JSON.stringify(pt)).not.toMatch(bad)
+  })
+
+  it('has the language names and neutral app copy', () => {
     expect(en.settings.portuguese).toBe('Português (Portugal)')
     expect(pt.settings.portuguese).toBe('Português (Portugal)')
+    expect(en.app.tabCoach).toBeUndefined()
+    expect(en.app.tabHoje).toBe('Today')
+    expect(pt.app.tabHoje).toBe('Hoje')
   })
 })

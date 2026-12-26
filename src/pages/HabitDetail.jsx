@@ -2,14 +2,10 @@ import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
-import ProgressRing from '../components/ProgressRing.jsx'
 import MonthlyGrid from '../components/MonthlyGrid.jsx'
-import CountUp from '../components/CountUp.jsx'
 import { fmtShort } from '../logic/dates.js'
-import { computeStreaks, isStreakAtRisk } from '../logic/streaks.js'
-import { getOverloadNudge } from '../logic/progressive.js'
+import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress } from '../logic/stats.js'
-import { habitState } from '../logic/state.js'
 
 export default function HabitDetail({ habitId, onClose, onEdit }) {
   const reduce = useReducedMotion()
@@ -25,11 +21,8 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
   const map = entries[habitId] || {}
   const entry = map[today]
-  const state = habitState(habit, entry, adjustments, today)
   const streaks = useMemo(() => (habit ? computeStreaks(habit, map, today) : { current: 0, best: 0 }), [habit, map, today])
   const week = useMemo(() => (habit ? weekProgress(habit, map, today) : { done: 0, required: 7, pct: 0 }), [habit, map, today])
-  const atRisk = useMemo(() => (habit ? isStreakAtRisk(habit, map, today) : false), [habit, map, today])
-  const nudge = useMemo(() => (habit ? getOverloadNudge(habit, map, today) : null), [habit, map, today])
   const habitAdjustments = useMemo(
     () => adjustments.filter((a) => a.habit_id === habitId).sort((a, b) => (a.data < b.data ? 1 : -1)),
     [adjustments, habitId],
@@ -56,6 +49,8 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const selectedEntry = map[selectedDay]
   const selectedNote = selectedEntry?.nota || null
   const selectedIsDone = selectedEntry ? selectedEntry.completo || selectedEntry.valor >= habit.meta_atual : false
+  const isOnetime = habit.tipo === 'onetime'
+  const unit = habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''
 
   function commit(value) {
     setDraft(value)
@@ -63,13 +58,9 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   }
 
   function step(delta) {
-    const next = Math.max(0, currentValue + delta)
-    commit(next)
+    commit(Math.max(0, currentValue + delta))
   }
 
-  // Mark-met sets the entry to the goal (or removes it), so any local draft is
-  // stale the moment it runs — clear it first or the UI keeps showing the old
-  // value against a green "met" button.
   async function markToday() {
     setDraft(null)
     await toggleToday(habit.id)
@@ -82,33 +73,25 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
     setNoteSaved(true)
   }
 
-  const metaText = habit.tipo === 'onetime'
+  const metaText = isOnetime
     ? `${t('detail.onetime')} · ${fmtShort(habit.data_prazo, months)}`
     : habit.tipo === 'binario'
       ? (isDone ? `${t('detail.goal')} ${t('detail.done')}` : t('detail.pending'))
-      : `${t('detail.goal')} ${habit.meta_atual}${habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''}`
+      : `${t('detail.goal')} ${habit.meta_atual}${unit}`
 
-  const isOnetime = habit.tipo === 'onetime'
-  const met = state === 'met' || state === 'above_standard' || state === 'standard_raised'
-  const valueTone = state === 'below_standard' ? 'text-gold' : met ? 'text-emerald-400' : 'text-muted'
-  const stateInfo = (() => {
-    switch (state) {
-      case 'below_standard': return { text: t('detail.stateBelow'), tone: 'text-gold', action: t('detail.belowAction') }
-      case 'above_standard': return { text: t('detail.stateAbove'), tone: 'text-emerald-400' }
-      case 'standard_raised': return { text: t('detail.stateRaised'), tone: 'text-brand-200' }
-      case 'recovery': return { text: t('detail.stateRecovery'), tone: 'text-zinc-500' }
-      case 'met': return { text: t('detail.stateMet'), tone: 'text-emerald-400' }
-      case 'not_started': return { text: t('detail.stateWaiting'), tone: 'text-zinc-400' }
-      default: return null
-    }
-  })()
+  const freqText =
+    habit.frequencia && habit.frequencia !== 'diaria' && Array.isArray(habit.frequencia)
+      ? ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`
+      : ''
+
+  const markButtonClass = isDone ? 'btn-brand w-full' : 'btn-ghost w-full'
 
   return (
     <motion.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, x: 60 }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, x: 60 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+      transition={{ duration: 0.18 }}
       className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8"
     >
       <div className="flex items-center justify-between">
@@ -120,92 +103,55 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
         </button>
       </div>
 
-      <div className="mt-5 flex items-center gap-4">
-        <div
-          className="flex h-16 w-16 items-center justify-center rounded-2xl text-3xl"
-          style={{ background: 'rgba(167,139,250,0.14)', boxShadow: '0 0 20px -4px rgba(167,139,250,0.4)' }}
-        >
+      <div className="mt-5 flex items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-panel2 text-2xl">
           {habit.icone}
         </div>
-        <div className="flex-1">
-          <h1 className="text-2xl font-black tracking-tight">{habit.nome}</h1>
-          <p className="text-sm text-muted">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold tracking-tight text-zinc-50">{habit.nome}</h1>
+          <p className="truncate text-sm text-muted">
             {metaText}
-            {habit.frequencia && habit.frequencia !== 'diaria' && ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`}
+            {freqText}
           </p>
         </div>
       </div>
 
       {!isOnetime && (
-      <div className="card mt-5 flex items-center justify-around">
-        <div className="flex flex-col items-center gap-1">
-          <ProgressRing pct={week.pct} color="#a78bfa" size={84} stroke={7}>
-            <span className="text-sm font-extrabold tabular-nums">{week.pct}%</span>
-          </ProgressRing>
-          <span className="text-xs text-muted">{t('detail.week')}</span>
-        </div>
-        <div className="text-center">
-          <p className="text-3xl font-black tabular-nums">🔥</p>
-          <p className="text-2xl font-black tabular-nums">
-            <CountUp value={streaks.current} />
-          </p>
-          <span className="text-xs text-muted">{t('detail.streakNow')}</span>
-        </div>
-        <div className="text-center">
-          <p className="text-2xl font-black tabular-nums text-zinc-500">
-            <CountUp value={streaks.best} />
-          </p>
-          <span className="text-xs text-muted">{t('detail.best')}</span>
-        </div>
-      </div>
-      )}
-
-      {(atRisk || nudge) && (
-        <div className="card mt-4 space-y-1.5">
-          {atRisk && <p className="text-xs font-bold text-gold">🔥 {t('detail.streakAtRisk')}</p>}
-          {nudge && <p className="text-xs font-semibold text-brand-300">↑ {t('detail.overloadNudge', nudge.remaining)}</p>}
-        </div>
-      )}
-
-      {isOnetime && (
-        <div className="card mt-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">{t('detail.today')}</span>
-            <span className={`text-sm font-extrabold tabular-nums ${isDone ? 'text-emerald-400' : 'text-muted'}`}>
-              {isDone ? t('habitRow.doneToday') : t('detail.pending')}
-            </span>
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="card px-2 py-3 text-center">
+            <p className="text-xl font-bold tabular-nums text-zinc-100">{streaks.current}</p>
+            <p className="mt-0.5 text-[11px] text-muted">{t('detail.streakNow')}</p>
           </div>
-          <button
-            className="btn mt-4 w-full"
-            style={{
-              background: isDone ? '#34d399' : 'transparent',
-              color: isDone ? '#0a0a0a' : '#6ee7b7',
-              border: '1.5px solid rgba(52,211,153,0.7)',
-              boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
-            }}
-            onClick={markToday}
-          >
-            {isDone ? t('detail.doneToday') : t('detail.markDone')}
-          </button>
+          <div className="card px-2 py-3 text-center">
+            <p className="text-xl font-bold tabular-nums text-zinc-100">{streaks.best}</p>
+            <p className="mt-0.5 text-[11px] text-muted">{t('detail.best')}</p>
+          </div>
+          <div className="card px-2 py-3 text-center">
+            <p className="text-xl font-bold tabular-nums text-brand-300">{week.pct}%</p>
+            <p className="mt-0.5 text-[11px] text-muted">{t('detail.week')}</p>
+          </div>
         </div>
       )}
 
-      {habit.tipo !== 'binario' && !isOnetime && (
-        <div className="card mt-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">{t('detail.today')}</span>
-            <span className={`text-sm font-extrabold tabular-nums ${valueTone}`}>
-              {currentValue} / {habit.meta_atual} {habit.unidade || (habit.tipo === 'duracao' ? 'min' : '')}
+      <div className="card mt-4">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-zinc-200">{t('detail.today')}</span>
+          {habit.tipo === 'binario' || isOnetime ? (
+            <span className={`text-sm font-semibold ${isDone ? 'text-brand-300' : 'text-muted'}`}>
+              {isDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
             </span>
-          </div>
-          {stateInfo && (
-            <div className="mt-1.5">
-              <p className={`text-xs font-bold ${stateInfo.tone}`}>{stateInfo.text}</p>
-              {stateInfo.action && <p className="mt-0.5 text-xs text-zinc-500">{stateInfo.action}</p>}
-            </div>
+          ) : (
+            <span className={`text-sm font-semibold tabular-nums ${isDone ? 'text-brand-300' : 'text-muted'}`}>
+              {currentValue} / {habit.meta_atual}{unit}
+            </span>
           )}
+        </div>
+
+        {!isOnetime && habit.tipo !== 'binario' && (
           <div className="mt-4 flex items-center gap-3">
-            <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(-1)}>−</button>
+            <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(-1)} aria-label="−1">
+              −
+            </button>
             <input
               type="range"
               min={0}
@@ -213,29 +159,26 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               value={currentValue}
               onChange={(e) => commit(Number(e.target.value))}
               className="flex-1"
-              style={{ accentColor: isDone ? '#34d399' : '#a78bfa' }}
+              style={{ accentColor: '#a78bfa' }}
             />
-            <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(1)}>+</button>
+            <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(1)} aria-label="+1">
+              +
+            </button>
           </div>
-          <button
-            className="btn mt-4 w-full"
-            style={{
-              background: isDone ? '#34d399' : 'transparent',
-              color: isDone ? '#0a0a0a' : '#6ee7b7',
-              border: '1.5px solid rgba(52,211,153,0.7)',
-              boxShadow: isDone ? '0 0 20px -4px #34d399' : 'none',
-            }}
-            onClick={markToday}
-          >
-            {isDone ? t('detail.doneToday') : t('detail.markDone')}
-          </button>
-        </div>
-      )}
+        )}
 
-      <div className="card mt-4">
-        <span className="text-sm font-bold">{t('detail.noteLabel')}</span>
+        <button className={`${markButtonClass} mt-4`} onClick={markToday}>
+          {isDone ? t('detail.doneToday') : t('detail.markDone')}
+        </button>
+      </div>
+
+      <details className="card mt-4 group">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-zinc-200">
+          <span>{t('detail.noteLabel')}</span>
+          <span className="text-xs font-normal text-muted">{entry?.nota ? '•' : '+'}</span>
+        </summary>
         <textarea
-          className="mt-2 w-full resize-none rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
+          className="mt-3 w-full resize-none rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
           placeholder={t('detail.notePlaceholder')}
           maxLength={200}
           rows={2}
@@ -245,57 +188,66 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
             setNoteSaved(e.target.value.trim() === (entry?.nota ?? ''))
           }}
         />
-        <button
-          className="btn-outline-brand mt-2 w-full !py-2 text-xs"
-          disabled={noteSaved}
-          onClick={saveNote}
-        >
+        <button className="btn-outline-brand mt-2 w-full !py-2 text-xs" disabled={noteSaved} onClick={saveNote}>
           {t('detail.saveNote')}
         </button>
-      </div>
+      </details>
 
       <div className="card mt-4 p-3">
         <MonthlyGrid habit={habit} entries={map} today={today} year={year} month={month} selected={selectedDay} onSelect={setSelectedDay} />
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <button className="tap btn-ghost !px-3 !py-1 text-xs" onClick={() => (month === 0 ? (setMonth(11), setYear(year - 1)) : setMonth(month - 1))}>
+        <div className="mt-3 flex items-center justify-center gap-1">
+          <button className="tap btn-ghost !px-3 !py-1 text-xs" onClick={() => (month === 0 ? (setMonth(11), setYear(year - 1)) : setMonth(month - 1))} aria-label={t('detail.prevMonth')}>
             ‹
           </button>
-          <span className="text-xs font-bold text-muted">{t('detail.prevMonth')}</span>
-          <button className="tap btn-ghost !px-3 !py-1 text-xs" onClick={() => { setMonth(Number(today.slice(5, 7)) - 1); setYear(Number(today.slice(0, 4))); setSelectedDay(today) }}>
+          <button
+            className="tap btn-ghost !px-3 !py-1 text-xs"
+            onClick={() => {
+              setMonth(Number(today.slice(5, 7)) - 1)
+              setYear(Number(today.slice(0, 4)))
+              setSelectedDay(today)
+            }}
+          >
             {t('detail.todayBtn')}
           </button>
+          <button
+            className="tap btn-ghost !px-3 !py-1 text-xs"
+            onClick={() => (month === 11 ? (setMonth(0), setYear(year + 1)) : setMonth(month + 1))}
+            aria-label={t('detail.nextMonth')}
+          >
+            ›
+          </button>
         </div>
-        <div className="mt-3 rounded-xl bg-panel2 px-3 py-2.5">
-          {selectedNote ? (
-            <p className="text-xs text-zinc-300">
-              <span className="font-bold text-brand-300">{t('detail.noteForDay')} {fmtShort(selectedDay, months)}:</span>{' '}
-              {selectedNote}
-            </p>
-          ) : (
-            <p className="text-xs text-muted">
-              {selectedDay === today ? t('detail.noteEmpty') : `${fmtShort(selectedDay, months)} — ${selectedIsDone ? t('habitRow.doneToday') : t('habitRow.yesNo')}`}
-            </p>
-          )}
-        </div>
+        {(selectedNote || selectedDay !== today) && (
+          <div className="mt-3 rounded-xl bg-panel2 px-3 py-2.5">
+            {selectedNote ? (
+              <p className="text-xs text-zinc-300">
+                <span className="font-semibold text-brand-300">{t('detail.noteForDay')} {fmtShort(selectedDay, months)}:</span>{' '}
+                {selectedNote}
+              </p>
+            ) : (
+              <p className="text-xs text-muted">
+                {fmtShort(selectedDay, months)} — {selectedIsDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="card mt-4">
-        <h3 className="text-sm font-bold">{t('detail.adjTitle')}</h3>
-        {habitAdjustments.length === 0 ? (
-          <p className="mt-2 text-xs text-muted">{t('detail.adjEmpty')}</p>
-        ) : (
+      {habitAdjustments.length > 0 && (
+        <div className="card mt-4">
+          <h3 className="text-sm font-semibold text-zinc-200">{t('detail.adjTitle')}</h3>
           <ul className="mt-3 space-y-2">
             {habitAdjustments.slice(0, 20).map((a) => (
               <li key={a.id} className="flex items-center justify-between rounded-xl bg-panel2 px-3 py-2 text-xs">
                 <span className="text-muted">{fmtShort(a.data, months)}</span>
-                <span className={a.motivo === 'subida' ? 'font-bold text-gold' : 'font-bold text-brand-300'}>
-                  {a.motivo === 'subida' ? '↑' : '↓'} {a.meta_anterior} → {a.meta_nova}
+                <span className="font-semibold text-zinc-200">
+                  {a.meta_anterior} → {a.meta_nova}
                 </span>
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </motion.div>
   )
 }

@@ -23,17 +23,14 @@ export default function DeloadModal({ pending, onAccept, onDecline }) {
             transition={{ type: 'spring', stiffness: 280, damping: 26 }}
             className="relative w-full max-w-sm text-center"
           >
-            <span className="text-4xl">😮‍💨</span>
-            <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
+            <h2 className="font-display text-xl font-bold leading-snug text-zinc-50">
               {t('deload.title')}
             </h2>
             <p className="mt-2 text-sm text-muted">{t('deload.sub')}</p>
 
             {habit && (
-              <div className="mt-5 rounded-2xl border border-line bg-panel p-3 text-left">
-                <p className="text-xs font-semibold text-zinc-300">
-                  {habit.icone} {habit.nome}
-                </p>
+              <div className="mt-5 rounded-xl border border-line bg-panel p-3 text-left">
+                <p className="text-xs font-semibold text-zinc-300">{habit.nome}</p>
                 <p className="mt-1 text-sm font-extrabold tabular-nums text-brand-300">
                   {t('deload.avg', pending.metrics.avg7, pending.metrics.delta)}
                 </p>

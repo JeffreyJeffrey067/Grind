@@ -52,13 +52,6 @@ export default function App() {
     return (
       <div className="relative flex min-h-dvh flex-col items-center justify-center gap-3 bg-ink" role="status" aria-live="polite">
         <div className="relative z-10 flex flex-col items-center gap-3">
-          <motion.span
-            className="text-5xl"
-            animate={reduce ? {} : { scale: [1, 1.15, 1] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            💪
-          </motion.span>
           <p className="font-display text-sm font-extrabold tracking-[0.3em] text-brand-400">{t('app.name')}</p>
         </div>
       </div>

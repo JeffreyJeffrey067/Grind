@@ -16,34 +16,26 @@ export default function CelebrationModal({ celebration, onClose }) {
           exit={{ opacity: 0 }}
         >
           <motion.div
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-            className="relative flex flex-col items-center text-center"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+            className="relative flex w-full max-w-[300px] flex-col items-center text-center"
           >
-            <motion.span
-              className="text-6xl"
-              animate={reduce ? {} : { scale: [1, 1.12, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              ⚡
-            </motion.span>
-
-            <div className="mt-4 flex items-baseline gap-1 font-display font-extrabold">
-              <CountUp value={celebration.streak} className="text-6xl leading-none tabular-nums text-glow-brand" />
-              <span className="text-2xl text-brand-300"> {t('celebration.streakLabel', celebration.streak)}</span>
+            <div className="flex items-baseline gap-1.5 font-display font-bold">
+              <CountUp value={celebration.streak} className="text-5xl leading-none tabular-nums text-brand-300" />
+              <span className="text-lg text-muted">{t('celebration.streakLabel', celebration.streak)}</span>
             </div>
 
             {celebration.newBest && (
-              <p className="mt-2 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs font-bold text-gold">
+              <p className="mt-3 rounded-full border border-line px-3 py-1 text-xs font-semibold text-zinc-300">
                 {t('celebration.newBest')}
               </p>
             )}
 
-            <p className="mt-4 max-w-[280px] text-sm text-muted">{t('celebration.sub')}</p>
+            <p className="mt-4 text-sm text-muted">{t('celebration.sub')}</p>
 
-            <button className="btn-brand mt-8 w-full max-w-[280px]" onClick={onClose}>
+            <button className="btn-brand mt-8 w-full" onClick={onClose}>
               {t('celebration.go')}
             </button>
           </motion.div>

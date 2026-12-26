@@ -47,9 +47,9 @@ export default function Stats() {
       </motion.div>
 
       <div className="mt-5 grid grid-cols-3 gap-3">
-        <StatCard label={t('stats.week')} value={`${avgWeek}%`} color="#a78bfa" />
-        <StatCard label={t('stats.today')} value={`${totalDoneToday}/${scheduledToday.length}`} color="#c4b5fd" />
-        <StatCard label={t('stats.best')} value={`${bestStreak}`} color="#facc15" suffix={t('stats.days')} />
+        <StatCard label={t('stats.week')} value={`${avgWeek}%`} />
+        <StatCard label={t('stats.today')} value={`${totalDoneToday}/${scheduledToday.length}`} />
+        <StatCard label={t('stats.best')} value={`${bestStreak}`} suffix={t('stats.days')} />
       </div>
 
       <div className="mt-5 space-y-3">
@@ -64,7 +64,7 @@ export default function Stats() {
               className="card"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg text-lg" style={{ background: 'rgba(167,139,250,0.14)' }}>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-panel2 text-lg">
                   {r.habit.icone}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -77,7 +77,7 @@ export default function Stats() {
               </div>
               <div className="mt-3 flex items-center justify-between rounded-xl bg-panel2 px-3 py-2 text-xs">
                 <span className="text-muted">{t('stats.month', r.month.pct)}</span>
-                <span className={diff === 0 ? 'text-muted' : diff > 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
+                <span className={diff === 0 ? 'text-muted' : diff > 0 ? 'font-semibold text-brand-300' : 'font-semibold text-zinc-300'}>
                   {diff > 0 ? t('stats.up', diff) : diff < 0 ? t('stats.down', Math.abs(diff)) : t('stats.same')}
                 </span>
               </div>
@@ -90,11 +90,11 @@ export default function Stats() {
   )
 }
 
-function StatCard({ label, value, color, suffix }) {
+function StatCard({ label, value, suffix }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-4">
       <span className="text-xs text-muted">{label}</span>
-      <span className="text-2xl font-black tabular-nums" style={{ color }}>
+      <span className="text-2xl font-bold tabular-nums text-zinc-100">
         {value}
         {suffix ? <span className="ml-1 text-xs font-semibold text-muted"> {suffix}</span> : null}
       </span>
