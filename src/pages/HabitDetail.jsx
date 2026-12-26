@@ -22,7 +22,6 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const setValue = useStore((s) => s.setValue)
   const toggleToday = useStore((s) => s.toggleToday)
   const setNote = useStore((s) => s.setNote)
-  const goal = useStore((s) => s.goals.find((g) => g.id === habit?.goal_id))
 
   const map = entries[habitId] || {}
   const entry = map[today]
@@ -135,16 +134,6 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           </p>
         </div>
       </div>
-
-      {goal && (
-        <button className="card mt-4 flex w-full items-center gap-3 text-left transition active:scale-[0.98]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base" style={{ background: `${goal.cor}22`, boxShadow: `inset 0 0 0 1px ${goal.cor}44` }}>
-            {goal.icone}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{goal.nome}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wide text-muted">{t('detail.goalLabel')}</span>
-        </button>
-      )}
 
       {!isOnetime && (
       <div className="card mt-5 flex items-center justify-around">

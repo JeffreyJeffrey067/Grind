@@ -30,16 +30,12 @@ async function clearDatabase() {
   const initial = useStore.getInitialState()
   initial.habits.length = 0
   initial.adjustments.length = 0
-  initial.goals.length = 0
-  initial.milestones.length = 0
   for (const key of Object.keys(initial.entries)) delete initial.entries[key]
   initial.today = todayKey()
   useStore.setState({
     habits: initial.habits,
     entries: initial.entries,
     adjustments: initial.adjustments,
-    goals: initial.goals,
-    milestones: initial.milestones,
     today: initial.today,
     loading: false,
   })

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { HABIT_TYPES, PALETTE, ICONS, CATEGORIAS } from '../db/db.js'
+import { HABIT_TYPES, PALETTE, ICONS } from '../db/db.js'
 import { useT } from '../i18n/index.js'
 import { todayKey } from '../logic/dates.js'
 
-export default function HabitModal({ open, onClose, onSubmit, initial, goals = [] }) {
+export default function HabitModal({ open, onClose, onSubmit, initial }) {
   const reduce = useReducedMotion()
   const { t, tList } = useT()
   const [form, setForm] = useState(() => blank(initial))
@@ -172,50 +172,6 @@ export default function HabitModal({ open, onClose, onSubmit, initial, goals = [
                 </Field>
               )}
 
-              <Field label={t('modal.cat')}>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIAS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => set('categoria', c)}
-                      className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                        form.categoria.trim().toUpperCase() === c
-                          ? 'border-brand-400 bg-brand-400/15 text-brand-200'
-                          : 'border-line bg-panel2 text-zinc-400'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  className="mt-2 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
-                  placeholder={t('modal.catOtherPh')}
-                  value={CATEGORIAS.some((c) => form.categoria.trim().toUpperCase() === c) ? '' : form.categoria}
-                  onChange={(e) => set('categoria', e.target.value)}
-                  maxLength={16}
-                />
-              </Field>
-
-              <Field label={t('modal.goal')}>
-                <select
-                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-zinc-500"
-                  style={{ colorScheme: 'dark' }}
-                  value={form.goal_id || ''}
-                  onChange={(e) => set('goal_id', e.target.value || null)}
-                >
-                  <option value="">{t('modal.noGoal')}</option>
-                  {goals
-                    .filter((g) => g.ativo)
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.icone} {g.nome}
-                      </option>
-                    ))}
-                </select>
-              </Field>
-
               <Field label={t('modal.icon')}>
                 <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                   {ICONS.map((ic) => (
@@ -311,10 +267,8 @@ function blank(initial) {
           : Array.isArray(initial.frequencia) && initial.frequencia.length > 0
             ? initial.frequencia
             : 'diaria',
-      categoria: String(initial.categoria || 'Geral'),
       dias_sucesso_seguidos: String(initial.dias_sucesso_seguidos),
       falhas_semana: String(initial.falhas_semana),
-      goal_id: initial.goal_id || null,
       data_prazo: initial.data_prazo || todayKey(),
     }
   }
@@ -327,10 +281,8 @@ function blank(initial) {
     unidade: '',
     passo: '1',
     frequencia: 'diaria',
-    categoria: 'Geral',
     dias_sucesso_seguidos: '7',
     falhas_semana: '2',
-    goal_id: null,
     data_prazo: todayKey(),
   }
 }

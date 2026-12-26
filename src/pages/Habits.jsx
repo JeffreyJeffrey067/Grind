@@ -3,38 +3,17 @@ import { motion, AnimatePresence, useReducedMotion, Reorder } from 'framer-motio
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitModal from '../components/HabitModal.jsx'
-import { goalProgress, goalStatus, daysLeft } from '../logic/goals.js'
 import { fmtShort, freqKind } from '../logic/dates.js'
-
-function fmtVol(n) {
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10)
-}
-
-function safeGoalName(goal) {
-  return typeof goal.nome === 'string' ? goal.nome : '—'
-}
-
-function safeGoalIcon(goal) {
-  return typeof goal.icone === 'string' ? goal.icone : '🎯'
-}
-
-function safeGoalColor(goal) {
-  return typeof goal.cor === 'string' && goal.cor ? goal.cor : '#a78bfa'
-}
 
 export async function confirmDelete(clearConfirming, removeHabit, id) {
   clearConfirming()
   await removeHabit(id)
 }
 
-export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
+export default function Habits({ onAdd }) {
   const reduce = useReducedMotion()
   const { t, tList } = useT()
   const habits = useStore((s) => s.habits)
-  const entries = useStore((s) => s.entries)
-  const goals = useStore((s) => s.goals)
-  const milestones = useStore((s) => s.milestones)
-  const today = useStore((s) => s.today)
   const toggleActive = useStore((s) => s.toggleActive)
   const removeHabit = useStore((s) => s.removeHabit)
   const reorderHabits = useStore((s) => s.reorderHabits)
@@ -43,12 +22,6 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
 
   const active = habits.filter((h) => h.ativo)
   const inactive = habits.filter((h) => !h.ativo)
-  const goalRows = goals.map((goal) => {
-    const prog = goalProgress(goal, milestones, habits, entries, today)
-    const status = goalStatus(goal, prog.pct, today)
-    const left = daysLeft(goal, today)
-    return { goal, prog, status, left }
-  })
 
   const detailText = (h) => {
     if (h.tipo === 'binario') return t('habits.binary')
@@ -107,57 +80,6 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
       <button className="btn-primary mt-5 w-full" onClick={onAdd}>
         {t('habits.add')}
       </button>
-
-      <div className="mt-4">
-        <div className="mb-2 flex items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">{t('habits.goals')}</span>
-          <button type="button" onClick={onAddGoal} className="tap text-[11px] font-bold text-brand-300 hover:text-brand-200">
-            +
-          </button>
-        </div>
-        {goalRows.length === 0 && <p className="card px-4 py-3 text-xs text-muted">{t('habits.goalsEmpty')}</p>}
-        <div className="space-y-2">
-          {goalRows.map(({ goal, prog, status, left }) => (
-            <button key={goal.id} onClick={() => onOpenGoal(goal.id)} className="card w-full text-left transition active:scale-[0.98]">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
-                  style={{ background: `${safeGoalColor(goal)}22`, boxShadow: `inset 0 0 0 1px ${safeGoalColor(goal)}44` }}
-                >
-                  {safeGoalIcon(goal)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{safeGoalName(goal)}</p>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel2">
-                    <div className="h-full rounded-full" style={{ width: `${prog.pct}%`, background: safeGoalColor(goal) }} />
-                  </div>
-                  {prog.kind === 'volume' && (
-                    <p className="mt-1 text-[10px] font-semibold tabular-nums text-zinc-500">
-                      {fmtVol(prog.done)} / {fmtVol(prog.total)} {prog.unit}
-                    </p>
-                  )}
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-sm font-extrabold tabular-nums" style={{ color: safeGoalColor(goal) }}>
-                    {prog.pct}%
-                  </p>
-                  <p className={`text-[10px] font-semibold ${status === 'overdue' ? 'text-rose-400' : 'text-muted'}`}>
-                    {status === 'done'
-                      ? t('goals.statusDone')
-                      : status === 'overdue'
-                        ? t('goals.overdueDays', Math.abs(left ?? 0))
-                        : status === 'paused'
-                          ? t('goals.statusPaused')
-                          : left != null
-                            ? t('goals.daysLeft', left)
-                            : t('goals.statusActive')}
-                  </p>
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
 
       {active.length > 0 && (
         <p className="mt-3 text-[11px] text-zinc-500">⠿ {t('habits.reorderAria')}</p>
@@ -234,7 +156,6 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
         open={!!editing}
         onClose={() => setEditing(null)}
         initial={editing || undefined}
-        goals={goals}
         onSubmit={async (form) => {
           const isOneTime = form.tipo === 'onetime'
           await useStore.getState().editHabit(editing.id, {
@@ -246,10 +167,8 @@ export default function Habits({ onAdd, onAddGoal, onOpenGoal }) {
             unidade: form.tipo === 'binario' || isOneTime ? '' : form.unidade.trim(),
             passo: form.tipo === 'binario' || isOneTime ? 1 : Number(form.passo) || 1,
             frequencia: isOneTime ? null : form.frequencia,
-            categoria: form.categoria.trim() || 'Geral',
             dias_sucesso_seguidos: Number(form.dias_sucesso_seguidos) || 7,
             falhas_semana: Number(form.falhas_semana) || 2,
-            goal_id: form.goal_id || null,
             data_prazo: isOneTime ? form.data_prazo : null,
           })
           setEditing(null)

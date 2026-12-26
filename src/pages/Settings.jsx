@@ -1,24 +1,17 @@
 import { useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
 import { useT } from '../i18n/index.js'
 import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
-import { useAuth } from '../store/auth.js'
 import { isSupported, getPermission, requestPermission, runCheck, showNotification } from '../services/notifications.js'
-import { subscribeToPush, unsubscribeFromPush, syncPushPreferences } from '../services/push.js'
-import { syncWithCloud, getLastSyncAt } from '../services/sync.js'
-import { MANTRAS } from '../logic/onboarding.js'
 import InstallGuide from '../components/InstallGuide.jsx'
 
 export default function Settings() {
   const reduce = useReducedMotion()
-  const navigate = useNavigate()
   const { t } = useT()
   const lang = useLang((s) => s.lang)
   const setLang = useLang((s) => s.setLang)
-  const { user, profile, preferences, updateProfile, updatePreferences, signOut, localMode, updatePassword } = useAuth()
   const reminderTime = useSettings((s) => s.reminderTime)
   const setReminderTime = useSettings((s) => s.setReminderTime)
   const notificationsEnabled = useSettings((s) => s.notificationsEnabled)
@@ -34,96 +27,12 @@ export default function Settings() {
   const [pendingImport, setPendingImport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notifMsg, setNotifMsg] = useState(null)
-
-  const [displayName, setDisplayName] = useState(profile?.display_name || '')
-  const [mantraInput, setMantraInput] = useState(preferences?.mantra || '')
-  const [profileMsg, setProfileMsg] = useState(null)
-  const [syncState, setSyncState] = useState({ syncing: false, last: null, ok: null })
   const [showInstallGuide, setShowInstallGuide] = useState(false)
-
-  // --- change password ---
-  const [pwNew, setPwNew] = useState('')
-  const [pwConfirm, setPwConfirm] = useState('')
-  const [pwMsg, setPwMsg] = useState(null)
-  const [pwBusy, setPwBusy] = useState(false)
-  const [pwWarning, setPwWarning] = useState(null)
-
-  function checkPwSpaces(val) {
-    setPwNew(val)
-    if (val.length > 0 && val.length !== val.trim().length) {
-      setPwWarning('Password has leading or trailing spaces. This may prevent login later.')
-    } else {
-      setPwWarning(null)
-    }
-  }
-
-  async function onChangePassword() {
-    setPwMsg(null)
-    if (pwNew.length < 6) {
-      setPwMsg('pw-too-short')
-      return
-    }
-    if (pwNew !== pwConfirm) {
-      setPwMsg('pw-mismatch')
-      return
-    }
-    setPwBusy(true)
-    const { ok } = await updatePassword(pwNew)
-    setPwBusy(false)
-    if (ok) {
-      setPwMsg('pw-ok')
-      setPwNew('')
-      setPwConfirm('')
-      setPwWarning(null)
-    } else {
-      setPwMsg('pw-fail')
-    }
-  }
-
-  async function onSaveProfile() {
-    setProfileMsg(null)
-    const prof = await updateProfile({ display_name: displayName.trim() || 'Grinder' })
-    const prefs = await updatePreferences({ mantra: mantraInput.trim() || null })
-    setProfileMsg(prof.ok && prefs.ok ? 'saved' : 'error')
-  }
-
-  async function onSyncNow() {
-    setSyncState((s) => ({ ...s, syncing: true, ok: null }))
-    const res = await syncWithCloud(user?.id)
-    const last = await getLastSyncAt()
-    setSyncState({ syncing: false, last, ok: res.ok })
-  }
-
-  async function onLogout() {
-    try {
-      await signOut()
-    } catch (error) {
-      console.error(error)
-    } finally {
-      navigate('/login', { replace: true })
-    }
-  }
-
-  // Mirror reminder preferences to the cloud so the scheduled push sender can
-  // compute what is due per user timezone. Local toggles remain the source for
-  // in-app reminders.
-  function syncCloudPrefs() {
-    const s = useSettings.getState()
-    syncPushPreferences({
-      notifications_enabled: s.notificationsEnabled,
-      daily_reminder: s.dailyReminder,
-      streak_warnings: s.streakWarnings,
-      overload_reminders: s.overloadReminders,
-      reminder_time: s.reminderTime,
-    })
-  }
 
   async function onMaster(next) {
     setNotifMsg(null)
     if (!next) {
       setNotificationsEnabled(false)
-      syncCloudPrefs()
-      unsubscribeFromPush()
       return
     }
     if (!isSupported()) {
@@ -141,22 +50,11 @@ export default function Settings() {
     if (perm === 'granted') {
       setNotificationsEnabled(true)
       runCheck()
-      // Server push: reminders delivered even with the app fully closed
-      // (the only path that works on iOS). Best effort — in-app reminders
-      // keep working without it.
-      const res = await subscribeToPush()
-      if (res.ok) setNotifMsg(t('settings.pushEnabled'))
-      else if (res.reason === 'ios-install') setNotifMsg(t('settings.iosInstallHint'))
-      syncCloudPrefs()
     } else {
       setNotifMsg(t('settings.notifPermissionDenied'))
     }
   }
 
-  // Fires the exact same notification path as real reminders, so a success
-  // here proves permission + SW notification delivery on this device. If this
-  // shows but scheduled reminders never do, the problem is scheduling/push,
-  // not display.
   async function onTestNotification() {
     setNotifMsg(null)
     if (!isSupported()) {
@@ -237,150 +135,6 @@ export default function Settings() {
       </motion.div>
 
       <div className="card mt-5">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.account')}</span>
-
-        <label htmlFor="settings-name" className="mt-4 block text-xs font-semibold text-zinc-400">
-          {t('settings.displayName')}
-        </label>
-        <input
-          id="settings-name"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          className="mt-1.5 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-          style={{ colorScheme: 'dark' }}
-        />
-
-        <label htmlFor="settings-mantra" className="mt-4 block text-xs font-semibold text-zinc-400">
-          {t('settings.dailyMantra')}
-        </label>
-        <input
-          id="settings-mantra"
-          value={mantraInput}
-          onChange={(e) => setMantraInput(e.target.value)}
-          placeholder={t('settings.mantraPh')}
-          className="mt-1.5 w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-          style={{ colorScheme: 'dark' }}
-        />
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {MANTRAS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMantraInput(m)}
-              className={`tap rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                mantraInput === m ? 'border-brand-400/50 bg-brand-400/15 text-brand-200' : 'border-line text-zinc-500'
-              }`}
-            >
-              {t('onboarding.mantraLabel', m)}
-            </button>
-          ))}
-        </div>
-
-        <button className="btn-brand mt-4 w-full" onClick={onSaveProfile} disabled={busy}>
-          {t('settings.save')}
-        </button>
-        {profileMsg && (
-          <p className={`mt-2 text-center text-xs font-bold ${profileMsg === 'saved' ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {profileMsg === 'saved' ? t('settings.saved') : t('settings.saveError')}
-          </p>
-        )}
-
-        {user && (
-          <div className="mt-4 rounded-xl bg-panel2 px-3 py-2.5 text-xs text-zinc-500">
-            <span className="block truncate font-semibold text-zinc-300">{user.email}</span>
-            {localMode && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-gold">{t('settings.localMode')}</span>}
-          </div>
-        )}
-
-        {user && !localMode && (
-          <div className="mt-4 border-t border-line pt-4">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">Change password</span>
-            <div className="mt-3 space-y-3">
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={pwNew}
-                onChange={(e) => checkPwSpaces(e.target.value)}
-                placeholder="New password"
-                className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-                style={{ colorScheme: 'dark' }}
-              />
-              {pwWarning && (
-                <p className="text-[11px] font-semibold text-amber-400">{pwWarning}</p>
-              )}
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={pwConfirm}
-                onChange={(e) => setPwConfirm(e.target.value)}
-                placeholder="Confirm new password"
-                className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-                style={{ colorScheme: 'dark' }}
-              />
-              <button className="btn-outline-brand w-full text-xs" onClick={onChangePassword} disabled={pwBusy}>
-                {pwBusy ? '…' : 'UPDATE PASSWORD'}
-              </button>
-              {pwMsg === 'pw-ok' && (
-                <p className="text-center text-xs font-bold text-emerald-400">Password updated</p>
-              )}
-              {pwMsg === 'pw-too-short' && (
-                <p className="text-center text-xs font-bold text-rose-400">Password must be at least 6 characters.</p>
-              )}
-              {pwMsg === 'pw-mismatch' && (
-                <p className="text-center text-xs font-bold text-rose-400">Passwords do not match.</p>
-              )}
-              {pwMsg === 'pw-fail' && (
-                <p className="text-center text-xs font-bold text-rose-400">Failed to update password. Try again.</p>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.sync')}</span>
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold">
-              {syncState.ok === false
-                ? t('settings.syncFailed')
-                : syncState.syncing
-                  ? t('settings.syncing')
-                  : syncState.last
-                    ? t('settings.lastSynced')
-                    : t('settings.notSynced')}
-            </p>
-            {syncState.last && !syncState.syncing && (
-              <p className="mt-0.5 text-[11px] text-zinc-600">
-                {new Date(syncState.last).toLocaleString()}
-              </p>
-            )}
-            {syncState.ok === false && (
-              <p className="mt-0.5 text-[11px] font-semibold text-rose-400">{t('settings.checkConnection')}</p>
-            )}
-          </div>
-          <button className="btn-ghost shrink-0" onClick={onSyncNow} disabled={syncState.syncing}>
-            {syncState.syncing ? '…' : t('settings.syncNow')}
-          </button>
-        </div>
-      </div>
-
-      <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('install.settingsTitle')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('install.settingsSub')}</p>
-        <button className="btn-ghost mt-3 w-full" onClick={() => setShowInstallGuide(true)}>
-          {t('install.showMe')}
-        </button>
-      </div>
-
-      <div className="card mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.session')}</span>
-        <button className="btn-outline-brand mt-3 w-full text-rose-300" onClick={onLogout}>
-          {t('settings.logOut')}
-        </button>
-      </div>
-
-      <div className="card mt-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>
         <div className="mt-2 flex rounded-full border border-line bg-panel2 p-0.5">
           {[
@@ -401,26 +155,6 @@ export default function Settings() {
           ))}
         </div>
       </div>
-
-      {import.meta.env.VITE_SUPPORT_URL && (
-        <div className="mt-5 overflow-hidden rounded-2xl border border-amber-400/15 bg-amber-400/[0.03] p-5">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 text-xl">☕</span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-extrabold tracking-tight text-zinc-100">{t('settings.support')}</h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{t('settings.supportDesc')}</p>
-              <a
-                href={import.meta.env.VITE_SUPPORT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tap mt-3 inline-flex h-10 items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 text-xs font-bold text-amber-200 transition hover:border-amber-400/50 hover:bg-amber-400/20"
-              >
-                {t('settings.supportBtn')}
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.notifTitle')}</span>
@@ -443,43 +177,19 @@ export default function Settings() {
             className="overflow-hidden"
           >
             <div className="mt-3 space-y-2">
-              <ToggleRow
-                label={t('settings.dailyReminder')}
-                on={dailyReminder}
-                onChange={(v) => {
-                  setDailyReminder(v)
-                  syncCloudPrefs()
-                }}
-              />
+              <ToggleRow label={t('settings.dailyReminder')} on={dailyReminder} onChange={setDailyReminder} />
               {dailyReminder && (
                 <input
                   type="time"
                   aria-label={t('settings.dailyReminder')}
                   value={reminderTime}
-                  onChange={(e) => {
-                    setReminderTime(e.target.value)
-                    syncCloudPrefs()
-                  }}
+                  onChange={(e) => setReminderTime(e.target.value)}
                   className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
                   style={{ colorScheme: 'dark' }}
                 />
               )}
-              <ToggleRow
-                label={t('settings.streakWarnings')}
-                on={streakWarnings}
-                onChange={(v) => {
-                  setStreakWarnings(v)
-                  syncCloudPrefs()
-                }}
-              />
-              <ToggleRow
-                label={t('settings.overloadReminders')}
-                on={overloadReminders}
-                onChange={(v) => {
-                  setOverloadReminders(v)
-                  syncCloudPrefs()
-                }}
-              />
+              <ToggleRow label={t('settings.streakWarnings')} on={streakWarnings} onChange={setStreakWarnings} />
+              <ToggleRow label={t('settings.overloadReminders')} on={overloadReminders} onChange={setOverloadReminders} />
             </div>
           </motion.div>
         )}
@@ -517,6 +227,14 @@ export default function Settings() {
           {status === 'error' && t('settings.importError')}
         </motion.p>
       )}
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('install.settingsTitle')}</span>
+        <p className="mt-1 text-xs text-zinc-500">{t('install.settingsSub')}</p>
+        <button className="btn-ghost mt-3 w-full" onClick={() => setShowInstallGuide(true)}>
+          {t('install.showMe')}
+        </button>
+      </div>
 
       <AnimatePresence>
         {pendingImport && (

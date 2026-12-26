@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { fmtShort, fromKey, addDays, daysBetween, freqKind, isScheduledDay } from '../src/logic/dates.js'
-import { categoryName } from '../src/logic/categories.js'
-import { goalProgress } from '../src/logic/goals.js'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -43,26 +41,4 @@ describe('dates — robustness against imperfect data (regressão black screen)'
     expect(isScheduledDay(daily, '2026-08-17')).toBe(true)
   })
 
-  it('categoryName never crashes on non-string categoria values', () => {
-    expect(categoryName({ categoria: 42 })).toBe('42')
-    expect(categoryName({ categoria: null })).toBe('Geral')
-    expect(categoryName({})).toBe('Geral')
-    expect(categoryName({ categoria: '  BODY  ' })).toBe('BODY')
-  })
-
-  it('goalProgress never throws on non-string start dates', () => {
-    const g = { id: 'g', nome: 'G', data_inicio: 12345, data_criacao: null, meta_volume: null, ativo: true }
-    const h = {
-      id: 'h1',
-      nome: 'Treino',
-      tipo: 'quantidade',
-      meta_atual: 10,
-      frequencia: 'diaria',
-      goal_id: 'g',
-      ativo: true,
-      data_criacao: '2026-01-01T00:00:00.000Z',
-    }
-    expect(() => goalProgress(g, [], [h], {}, '2026-08-17')).not.toThrow()
-    expect(goalProgress(g, [], [h], {}, '2026-08-17').kind).toBe('habits')
-  })
 })

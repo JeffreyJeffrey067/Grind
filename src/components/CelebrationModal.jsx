@@ -15,14 +15,6 @@ export default function CelebrationModal({ celebration, onClose }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              background: 'radial-gradient(closest-side, rgba(167,139,250,0.5), rgba(139,92,246,0.12) 55%, transparent 75%)',
-              filter: 'blur(20px)',
-            }}
-          />
-
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

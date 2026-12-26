@@ -4,8 +4,6 @@ import {
   getAllHabits,
   getAllEntries,
   getAllAdjustments,
-  getAllGoals,
-  getAllMilestones,
   createHabit as dbCreate,
   updateHabit as dbUpdate,
   deleteHabit as dbDelete,
@@ -13,12 +11,6 @@ import {
   upsertEntry,
   deleteEntry,
   addAdjustment,
-  createGoal as dbCreateGoal,
-  updateGoal as dbUpdateGoal,
-  deleteGoal as dbDeleteGoal,
-  createMilestone as dbCreateMilestone,
-  updateMilestone as dbUpdateMilestone,
-  deleteMilestone as dbDeleteMilestone,
   exportData,
   importData,
 } from '../db/db.js'
@@ -80,8 +72,6 @@ export const useStore = create((set, get) => ({
   habits: [],
   entries: {},
   adjustments: [],
-  goals: [],
-  milestones: [],
   today: todayKey(),
   loading: true,
   toasts: [],
@@ -89,20 +79,12 @@ export const useStore = create((set, get) => ({
   celebration: null,
 
   async init() {
-    const settled = await Promise.allSettled([
-      getAllHabits(),
-      getAllEntries(),
-      getAllAdjustments(),
-      getAllGoals(),
-      getAllMilestones(),
-    ])
-    const [habits, entries, adjustments, goals, milestones] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []))
+    const settled = await Promise.allSettled([getAllHabits(), getAllEntries(), getAllAdjustments()])
+    const [habits, entries, adjustments] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []))
     set({
       habits: sortHabits(habits),
       entries: indexEntries(entries),
       adjustments,
-      goals,
-      milestones,
       today: todayKey(),
       loading: false,
     })
@@ -374,59 +356,10 @@ export const useStore = create((set, get) => ({
       habits: sortHabits(imported.habits),
       entries: indexEntries(imported.entries),
       adjustments: imported.adjustments,
-      goals: imported.goals || [],
-      milestones: imported.milestones || [],
       today: todayKey(),
       pendingDeload: null,
       celebration: null,
     })
-  },
-
-  async addGoal(data) {
-    const goal = await dbCreateGoal(data)
-    set((s) => ({ goals: [...s.goals, goal] }))
-    return goal
-  },
-
-  async editGoal(id, patch) {
-    await dbUpdateGoal(id, patch)
-    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) }))
-  },
-
-  async removeGoal(id) {
-    await dbDeleteGoal(id)
-    set((s) => ({
-      goals: s.goals.filter((g) => g.id !== id),
-      milestones: s.milestones.filter((m) => m.goal_id !== id),
-      habits: s.habits.map((h) => (h.goal_id === id ? { ...h, goal_id: null } : h)),
-    }))
-  },
-
-  async toggleGoalActive(id) {
-    const goal = get().goals.find((g) => g.id === id)
-    if (!goal) return
-    await dbUpdateGoal(id, { ativo: !goal.ativo })
-    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ativo: !g.ativo } : g)) }))
-  },
-
-  async addMilestone(goalId, nome) {
-    const m = await dbCreateMilestone(goalId, nome)
-    set((s) => ({ milestones: [...s.milestones, m] }))
-    return m
-  },
-
-  async toggleMilestone(id) {
-    const { milestones } = get()
-    const m = milestones.find((x) => x.id === id)
-    if (!m) return
-    const next = { ...m, completo: !m.completo, data_conclusao: m.completo ? null : new Date().toISOString() }
-    await dbUpdateMilestone(id, { completo: next.completo, data_conclusao: next.data_conclusao })
-    set((s) => ({ milestones: s.milestones.map((x) => (x.id === id ? next : x)) }))
-  },
-
-  async removeMilestone(id) {
-    await dbDeleteMilestone(id)
-    set((s) => ({ milestones: s.milestones.filter((m) => m.id !== id) }))
   },
 
   async editHabit(id, patch) {

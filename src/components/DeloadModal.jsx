@@ -16,14 +16,6 @@ export default function DeloadModal({ pending, onAccept, onDecline }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              background: 'radial-gradient(closest-side, rgba(167,139,250,0.28), transparent 70%)',
-              filter: 'blur(30px)',
-            }}
-          />
-
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
