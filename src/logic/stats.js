@@ -1,4 +1,4 @@
-import { addDays, datePart, startOfWeek, isScheduledDay, isOneTime } from './dates.js'
+import { addDays, datePart, startOfWeek, isScheduledDay, isOneTime, isOneTimeDue } from './dates.js'
 import { isDayCompleted } from './streaks.js'
 
 export function dayProgress(habit, entry) {
@@ -16,6 +16,23 @@ export function dailyProgress(habits, entries, today) {
   let sum = 0
   for (const h of scheduled) sum += dayProgress(h, entries[h.id]?.[today])
   return Math.round(sum / scheduled.length)
+}
+
+export function dayScore(habits, entries, date) {
+  const due = (habits || []).filter(
+    (h) => h && h.ativo !== false && (isScheduledDay(h, date) || isOneTimeDue(h, date)),
+  )
+  if (!due.length) return 0
+  let sum = 0
+  for (const h of due) sum += dayProgress(h, entries?.[h.id]?.[date])
+  return Math.round(sum / due.length)
+}
+
+export function last30Days(habits, entries, today) {
+  return Array.from({ length: 30 }, (_, i) => {
+    const date = addDays(today, -(29 - i))
+    return { date, score: dayScore(habits, entries, date) }
+  })
 }
 
 export function scheduledCountInRange(habit, start, end) {

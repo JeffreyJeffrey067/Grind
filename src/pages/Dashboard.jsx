@@ -4,8 +4,11 @@ import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitRow from '../components/HabitRow.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import ProgressRing from '../components/ProgressRing.jsx'
 import { fromKey, isScheduledDay, isOneTime, isOneTimeDue } from '../logic/dates.js'
 import { habitState, dailyContract } from '../logic/state.js'
+import { computeStreaks } from '../logic/streaks.js'
+import { dayScore, last30Days } from '../logic/stats.js'
 
 export default function Dashboard({ onOpenHabit }) {
   const reduce = useReducedMotion()
@@ -42,42 +45,63 @@ export default function Dashboard({ onOpenHabit }) {
     [data],
   )
 
+  const score = useMemo(() => dayScore(active, entries, today), [active, entries, today])
+  const days = useMemo(() => last30Days(active, entries, today), [active, entries, today])
+  const streak = useMemo(
+    () =>
+      active.reduce((max, h) => Math.max(max, computeStreaks(h, entries[h.id] || {}, today).current), 0),
+    [active, entries, today],
+  )
+
   const d = fromKey(today)
   const dateLabel = `${tList('weekdays')[d.getDay()] || ''}, ${d.getDate()} ${tList('months')[d.getMonth()] || ''}`
-  const pct = contract.total > 0 ? Math.round((contract.met / contract.total) * 100) : 0
 
   return (
     <div className="px-5 pt-7 pb-8">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-medium text-muted">{dateLabel}</p>
-        {contract.total > 0 && (
-          <p className="text-sm font-semibold tabular-nums text-fg">
-            {contract.met}/{contract.total}
+      <p className="text-sm font-medium text-muted">{dateLabel}</p>
+
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('dashboard.todayScore')}</p>
+          <p className="mt-1 font-display text-5xl font-bold leading-none tabular-nums text-fg">{score}</p>
+          <p className="mt-2 text-sm text-muted tabular-nums">
+            {contract.met}/{contract.total} · {t('dashboard.streak')} {streak}
           </p>
-        )}
+        </div>
+        <ProgressRing pct={score} color="rgb(var(--accent))" size={92} stroke={6}>
+          <span className="text-[11px] text-muted">/ 100</span>
+        </ProgressRing>
       </div>
 
-      {contract.total > 0 && (
-        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-line" aria-hidden>
-          <motion.div
-            className="h-full rounded-full bg-accent"
-            initial={false}
-            animate={{ width: `${pct}%` }}
-            transition={reduce ? { duration: 0 } : { duration: 0.25 }}
+      <div
+        className="mt-5 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1"
+        role="img"
+        aria-label={t('dashboard.last30')}
+      >
+        {days.map((day) => (
+          <span
+            key={day.date}
+            title={`${day.date}: ${day.score}%`}
+            className="aspect-square rounded-[3px]"
+            style={
+              day.score > 0
+                ? { background: 'rgb(var(--accent))', opacity: Math.max(0.12, day.score / 100) }
+                : { background: 'rgb(var(--line))' }
+            }
           />
-        </div>
-      )}
+        ))}
+      </div>
 
       {rows.length > 0 && (
-        <div className="mt-5 space-y-2">
+        <div className="mt-6 border-t border-line">
           <AnimatePresence mode="popLayout">
             {rows.map((item) => (
               <motion.div
                 key={item.habit.id}
                 layout
-                initial={reduce ? false : { opacity: 0, y: 10 }}
+                initial={reduce ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0 }}
               >
                 <HabitRow
                   habit={item.habit}

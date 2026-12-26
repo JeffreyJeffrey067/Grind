@@ -17,6 +17,9 @@ export default {
 
   dashboard: {
     onetimeToday: 'Para hoje',
+    todayScore: 'Score de hoje',
+    streak: 'Sequência',
+    last30: 'Últimos 30 dias',
   },
 
   habitRow: {
