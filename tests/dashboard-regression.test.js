@@ -19,16 +19,8 @@ vi.mock('framer-motion', () => ({
   useMotionValueEvent: () => {},
 }))
 
-vi.mock('../src/store/auth.js', () => ({
-  useAuth: (selector) => selector({ preferences: null }),
-}))
-
 vi.mock('../src/store/settings.js', () => ({
   useSettings: (selector) => selector({ reminderTime: '20:00' }),
-}))
-
-vi.mock('../src/db/db.js', () => ({
-  CATEGORIAS: ['BODY', 'MONEY', 'HEALTH', 'MIND', 'GERAL'],
 }))
 
 vi.mock('../src/components/InstallGuide.jsx', () => ({ default: () => null }))
@@ -97,8 +89,6 @@ function renderDashboard(habits, entries = {}) {
   return renderToString(
     React.createElement(Dashboard, {
       onOpenHabit() {},
-      onOpenGoal() {},
-      onAddGoal() {},
     }),
   )
 }

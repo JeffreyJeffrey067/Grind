@@ -26,7 +26,6 @@ vi.mock('../src/db/db.js', () => ({
   ],
   PALETTE: ['#a3e635'],
   ICONS: ['💪', '🏃'],
-  CATEGORIAS: ['BODY', 'MONEY', 'HEALTH', 'MIND', 'GERAL'],
 }))
 
 import HabitModal from '../src/components/HabitModal.jsx'
@@ -56,7 +55,6 @@ function renderModal(initial) {
       onClose() {},
       onSubmit() {},
       initial,
-      goals: [],
     }),
   )
 }
@@ -72,10 +70,6 @@ describe('HabitModal — editing imperfect habit records (regressão black scree
 
   it('does not crash when a non-onetime habit has undefined frequencia', () => {
     expect(() => renderModal(habit({ frequencia: undefined }))).not.toThrow()
-  })
-
-  it('does not crash when categoria is a non-string', () => {
-    expect(() => renderModal(habit({ categoria: 42 }))).not.toThrow()
   })
 
   it('does not crash when editing a onetime habit without data_prazo', () => {

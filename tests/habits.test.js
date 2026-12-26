@@ -20,10 +20,6 @@ vi.mock('framer-motion', () => ({
   },
 }))
 
-vi.mock('../src/store/auth.js', () => ({
-  useAuth: (selector) => selector({ preferences: null }),
-}))
-
 vi.mock('../src/store/settings.js', () => ({
   useSettings: (selector) => selector({ reminderTime: '20:00' }),
 }))
@@ -45,7 +41,6 @@ vi.mock('../src/db/db.js', () => ({
   ],
   PALETTE: ['#a3e635'],
   ICONS: ['💪', '🏃'],
-  CATEGORIAS: ['BODY', 'MONEY', 'HEALTH', 'MIND', 'GERAL'],
 }))
 
 const { seed } = vi.hoisted(() => ({
@@ -109,8 +104,6 @@ function renderHabits() {
   return renderToString(
     React.createElement(Habits, {
       onAdd() {},
-      onAddGoal() {},
-      onOpenGoal() {},
     }),
   )
 }

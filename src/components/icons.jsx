@@ -39,15 +39,6 @@ export function IconHabits(props) {
   )
 }
 
-export function IconCoach(props) {
-  return (
-    <svg {...base} {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-    </svg>
-  )
-}
-
 export function IconSettings(props) {
   return (
     <svg {...base} {...props}>
