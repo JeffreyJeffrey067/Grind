@@ -85,7 +85,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const metaText = habit.tipo === 'onetime'
     ? `${t('detail.onetime')} · ${fmtShort(habit.data_prazo, months)}`
     : habit.tipo === 'binario'
-      ? `${t('detail.goal')} ${t('detail.done')}`
+      ? (isDone ? `${t('detail.goal')} ${t('detail.done')}` : t('detail.pending'))
       : `${t('detail.goal')} ${habit.meta_atual}${habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''}`
 
   const isOnetime = habit.tipo === 'onetime'
