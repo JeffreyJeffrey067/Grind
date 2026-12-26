@@ -13,3 +13,6 @@ supabase/.temp/
 
 # Local logs
 *.log
+
+# Local screenshots
+screenshots/

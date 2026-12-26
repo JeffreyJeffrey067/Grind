@@ -13,15 +13,8 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
 
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-2">
         <span className="text-sm font-bold">{months[month] || ''} {year}</span>
-        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-muted">
-          <span>−</span>
-          {['rgb(var(--line))', 'rgb(var(--accent))'].map((c) => (
-            <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
-          ))}
-          <span>+</span>
-        </div>
       </div>
       <div className="grid grid-cols-7 gap-0.5 min-w-0">
         {weekdays.map((w, i) => (
