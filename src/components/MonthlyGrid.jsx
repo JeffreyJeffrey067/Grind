@@ -23,8 +23,8 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
           <span>+</span>
         </div>
       </div>
-      <div className="grid grid-cols-[auto_repeat(7,minmax(0,1fr))] gap-0.5 min-w-0">
-        {['', ...weekdays].map((w, i) => (
+      <div className="grid grid-cols-7 gap-0.5 min-w-0">
+        {weekdays.map((w, i) => (
           <span key={i} className="flex items-center justify-center text-[10px] font-medium text-muted">
             {w}
           </span>
