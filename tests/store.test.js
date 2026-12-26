@@ -156,7 +156,6 @@ describe('removeHabit — eliminação consistente', () => {
   beforeEach(async () => {
     await reset()
     await db.habits.clear()
-    await db.deletions.clear()
   })
 
   it('remove o hábito e limpa entries e adjustments (store + IndexedDB)', async () => {
