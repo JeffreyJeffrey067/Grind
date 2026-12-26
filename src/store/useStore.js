@@ -153,14 +153,14 @@ export const useStore = create((set, get) => ({
   },
 
   async _setValue(habitId, date, valor) {
-    const { habits, adjustments } = get()
+    const { habits, entries, adjustments } = get()
     const habit = habits.find((h) => h.id === habitId)
     if (!habit || isOneTime(habit)) return
     const completo = valor >= habit.meta_atual
     const nextEntry = await upsertEntry(habit, date, { valor, completo })
     await get().applyEntry(habitId, nextEntry, date)
     if (completo) {
-      await get().postCompleteChecks(habitId, {}, adjustments)
+      await get().postCompleteChecks(habitId, entries, adjustments)
     } else {
       await get().maybeDownAdjust(habitId, adjustments)
     }

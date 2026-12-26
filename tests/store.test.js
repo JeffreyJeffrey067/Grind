@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import 'fake-indexeddb/auto'
 import { useStore, checkDayRollover, db } from '../src/store/useStore.js'
-import { todayKey } from '../src/logic/dates.js'
+import { todayKey, addDays } from '../src/logic/dates.js'
 import { upsertEntry, addAdjustment } from '../src/db/db.js'
 
 const habit = (over = {}) => ({
@@ -83,6 +83,27 @@ describe('toggleToday — notas', () => {
     await useStore.getState().toggleToday('h1')
 
     expect(useStore.getState().entries['h1']?.[t]).toBeUndefined()
+  })
+})
+
+describe('setValue — celebração de streak', () => {
+  beforeEach(async () => {
+    await reset()
+  })
+
+  it('não celebra quando a meta é atingida mas o streak atual não é recorde nem milestone', async () => {
+    const t = todayKey()
+    const map = {}
+    for (const d of [...Array.from({ length: 10 }, (_, i) => addDays(t, -(20 - i))), ...Array.from({ length: 5 }, (_, i) => addDays(t, -(5 - i)))]) {
+      map[d] = { id: `h1|${d}`, habit_id: 'h1', data: d, valor: 10, completo: true }
+    }
+    useStore.setState({
+      habits: [habit({ tipo: 'quantidade', meta_atual: 10, unidade: 'reps', dias_sucesso_seguidos: 10, falhas_semana: 10, data_criacao: '2026-01-01T00:00:00.000Z' })],
+      entries: { h1: map },
+    })
+
+    await useStore.getState().setValue('h1', t, 10)
+    expect(useStore.getState().celebration).toBeNull()
   })
 })
 

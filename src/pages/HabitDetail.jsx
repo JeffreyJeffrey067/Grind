@@ -76,8 +76,9 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   }
 
   async function saveNote() {
-    await setNote(habit.id, today, note.trim() || '')
-    setNoteDraft('')
+    const clean = note.trim()
+    await setNote(habit.id, today, clean)
+    setNoteDraft(clean)
     setNoteSaved(true)
   }
 
