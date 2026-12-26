@@ -36,7 +36,7 @@ export default function Habits({ onAdd }) {
     if (confirming === h.id) {
       return (
         <div className="flex gap-1.5">
-          <button className="tap btn !px-2 !py-1 text-xs font-bold text-zinc-100" onClick={() => confirmDelete(() => setConfirming(null), removeHabit, h.id)}>
+          <button className="tap btn !px-2 !py-1 text-xs font-bold text-fg" onClick={() => confirmDelete(() => setConfirming(null), removeHabit, h.id)}>
             {t('habits.delete')}
           </button>
           <button className="tap btn-ghost !px-2 !py-1 text-xs" onClick={() => setConfirming(null)}>
@@ -51,14 +51,14 @@ export default function Habits({ onAdd }) {
           {t('habits.edit')}
         </button>
         <button
-          className={`tap flex h-11 w-14 items-center rounded-full p-1 transition ${h.ativo ? 'bg-brand-400' : 'bg-zinc-700'}`}
+          className={`tap flex h-11 w-14 items-center rounded-full border border-edge p-1 transition ${h.ativo ? 'bg-accent' : 'bg-accent/15'}`}
           onClick={() => toggleActive(h.id)}
           aria-label={t('habits.activeAria')}
           aria-pressed={h.ativo}
         >
           <motion.span
             layout
-            className="h-6 w-6 rounded-full bg-white shadow"
+            className="h-6 w-6 rounded-full bg-ink ring-1 ring-edge"
             animate={{ x: h.ativo ? 28 : 0 }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
           />
@@ -73,7 +73,7 @@ export default function Habits({ onAdd }) {
   return (
     <div className="px-4 pt-6 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-black tracking-tight">{t('habits.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{t('habits.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('habits.subtitle')}</p>
       </motion.div>
 
@@ -103,7 +103,7 @@ export default function Habits({ onAdd }) {
                 <span className="flex h-10 w-5 shrink-0 cursor-grab select-none items-center justify-center text-sm text-muted active:cursor-grabbing" aria-hidden>
                   ⋮⋮
                 </span>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(167,139,250,0.14)' }}>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-panel2 text-xl">
                   {h.icone}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -133,7 +133,7 @@ export default function Habits({ onAdd }) {
                   style={{ opacity: 0.55 }}
                 >
                   <span className="w-4 select-none" aria-hidden />
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(167,139,250,0.14)' }}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-panel2 text-xl">
                     {h.icone}
                   </div>
                   <div className="min-w-0 flex-1">

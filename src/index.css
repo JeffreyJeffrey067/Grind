@@ -4,6 +4,30 @@
 
 :root {
   color-scheme: dark;
+  --bg: 11 11 12;
+  --fg: 243 241 236;
+  --muted: 150 150 156;
+  --line: 32 32 35;
+  --edge: 58 58 64;
+  --accent: 237 237 237;
+  --surface: 17 17 19;
+  --surface2: 23 23 26;
+  --overlay: 0 0 0;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: 255 255 255;
+    --fg: 17 17 19;
+    --muted: 102 102 108;
+    --line: 236 236 238;
+    --edge: 212 212 217;
+    --accent: 17 17 19;
+    --surface: 250 250 250;
+    --surface2: 244 244 245;
+    --overlay: 17 17 19;
+  }
 }
 
 html {
@@ -12,8 +36,8 @@ html {
 
 html,
 body {
-  background: #080808;
-  color: #f4f4f5;
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
   font-family: 'Inter', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -45,7 +69,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid rgb(var(--accent));
   outline-offset: 3px;
 }
 
@@ -68,23 +92,22 @@ select:focus-visible,
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-panel p-4;
+    @apply rounded-2xl border border-edge bg-panel p-4;
   }
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95;
   }
   .btn-primary {
-    @apply btn bg-zinc-100 text-zinc-900 hover:bg-white;
+    @apply btn bg-accent text-ink;
   }
-  .btn-brand {
-    @apply btn bg-brand-400 text-[#0a0a0a] hover:brightness-110;
+  .btn-accent {
+    @apply btn bg-accent text-ink;
   }
   .btn-ghost {
-    @apply btn border border-line bg-panel2 text-zinc-300 hover:border-zinc-600;
+    @apply btn border border-edge bg-panel2 text-fg;
   }
-  .btn-outline-brand {
-    @apply btn text-brand-300 hover:bg-brand-400/10;
-    border: 1px solid rgba(167, 139, 250, 0.35);
+  .btn-outline-accent {
+    @apply btn border border-edge text-fg hover:bg-accent/10;
   }
 }
 
@@ -93,7 +116,7 @@ input[type='range'] {
   appearance: none;
   height: 6px;
   border-radius: 9999px;
-  background: #26262b;
+  background: rgb(var(--line));
   outline: none;
 }
 input[type='range']::-webkit-slider-thumb {
@@ -102,17 +125,16 @@ input[type='range']::-webkit-slider-thumb {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: #fff;
-  border: 3px solid #080808;
-  box-shadow: 0 0 0 2px #3f3f46;
+  background: rgb(var(--accent));
+  border: 3px solid rgb(var(--bg));
   cursor: pointer;
 }
 input[type='range']::-moz-range-thumb {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: #fff;
-  border: 3px solid #080808;
+  background: rgb(var(--accent));
+  border: 3px solid rgb(var(--bg));
   cursor: pointer;
 }
 

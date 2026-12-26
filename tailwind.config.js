@@ -5,18 +5,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#080808',
-        panel: '#101012',
-        panel2: '#161618',
-        line: '#222226',
-        muted: '#8a8a93',
-        brand: {
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-        },
+        ink: 'rgb(var(--bg) / <alpha-value>)',
+        fg: 'rgb(var(--fg) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        edge: 'rgb(var(--edge) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
+        overlay: 'rgb(var(--overlay) / <alpha-value>)',
+        panel: 'rgb(var(--surface) / <alpha-value>)',
+        panel2: 'rgb(var(--surface2) / <alpha-value>)',
       },
       fontFamily: {
         display: ['Sora', 'Inter', 'system-ui', 'sans-serif'],

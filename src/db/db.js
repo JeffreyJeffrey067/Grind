@@ -23,7 +23,6 @@ export const PALETTE = [
   '#a3e635', // lime
   '#fb923c', // orange
   '#fb7185', // rose
-  '#a78bfa', // violet
   '#38bdf8', // sky
   '#34d399', // emerald
   '#facc15', // yellow
@@ -48,7 +47,7 @@ export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade,
     id: newHabitId(),
     nome,
     icone,
-    cor: cor || '#a78bfa',
+    cor: cor || '#EDEDED',
     ordem,
     tipo,
     unidade: unidade || '',

@@ -17,7 +17,7 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
         <span className="text-sm font-bold">{months[month] || ''} {year}</span>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-muted">
           <span>−</span>
-          {['#1c1c20', '#a78bfa'].map((c) => (
+          {['rgb(var(--line))', 'rgb(var(--accent))'].map((c) => (
             <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
           ))}
           <span>+</span>
@@ -53,16 +53,16 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
               }
               className="relative flex aspect-square items-center justify-center rounded-[5px] text-[9px] font-semibold"
               style={{
-                background: done ? '#a78bfa' : '#1c1c20',
-                color: done ? '#0a0a0a' : '#a1a1aa',
+                background: done ? 'rgb(var(--accent))' : 'rgb(var(--line))',
+                color: done ? 'rgb(var(--bg))' : 'rgb(var(--muted))',
                 opacity,
-                boxShadow: isSelected ? '0 0 0 1px #a78bfa' : 'none',
+                boxShadow: isSelected ? '0 0 0 1px rgb(var(--fg))' : 'none',
               }}
               title={cell.date}
             >
-              {isToday && <span className="absolute left-1 top-1 h-1 w-1 rounded-full bg-zinc-100" />}
+              {isToday && <span className="absolute left-1 top-1 h-1 w-1 rounded-full bg-fg" />}
               <span className={done ? 'hidden' : ''}>{d.getDate()}</span>
-              {hasNote && <span className="absolute bottom-0.5 right-0.5 h-1 w-1 rounded-full bg-white/80" />}
+              {hasNote && <span className="absolute bottom-0.5 right-0.5 h-1 w-1 rounded-full bg-fg" />}
             </motion.button>
           )
         })}

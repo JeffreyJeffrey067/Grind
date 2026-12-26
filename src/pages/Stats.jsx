@@ -42,7 +42,7 @@ export default function Stats() {
   return (
     <div className="px-4 pt-6 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-black tracking-tight">{t('stats.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{t('stats.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('stats.subtitle')}</p>
       </motion.div>
 
@@ -71,13 +71,13 @@ export default function Stats() {
                   <p className="truncate text-sm font-bold">{r.habit.nome}</p>
                   <p className="text-xs text-muted">{t('stats.streakLine', r.streaks.current, r.streaks.best)}</p>
                 </div>
-                <ProgressRing pct={r.week.pct} color="#a78bfa" size={46} stroke={5}>
+                <ProgressRing pct={r.week.pct} color="rgb(var(--accent))" size={46} stroke={5}>
                   <span className="text-[10px] font-extrabold tabular-nums">{r.week.pct}%</span>
                 </ProgressRing>
               </div>
               <div className="mt-3 flex items-center justify-between rounded-xl bg-panel2 px-3 py-2 text-xs">
                 <span className="text-muted">{t('stats.month', r.month.pct)}</span>
-                <span className={diff === 0 ? 'text-muted' : diff > 0 ? 'font-semibold text-brand-300' : 'font-semibold text-zinc-300'}>
+                <span className={diff === 0 ? 'text-muted' : 'font-semibold text-fg'}>
                   {diff > 0 ? t('stats.up', diff) : diff < 0 ? t('stats.down', Math.abs(diff)) : t('stats.same')}
                 </span>
               </div>
@@ -94,7 +94,7 @@ function StatCard({ label, value, suffix }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-4">
       <span className="text-xs text-muted">{label}</span>
-      <span className="text-2xl font-bold tabular-nums text-zinc-100">
+      <span className="text-2xl font-bold tabular-nums text-fg">
         {value}
         {suffix ? <span className="ml-1 text-xs font-semibold text-muted"> {suffix}</span> : null}
       </span>

@@ -52,7 +52,7 @@ export default function App() {
     return (
       <div className="relative flex min-h-dvh flex-col items-center justify-center gap-3 bg-ink" role="status" aria-live="polite">
         <div className="relative z-10 flex flex-col items-center gap-3">
-          <p className="font-display text-sm font-extrabold tracking-[0.3em] text-brand-400">{t('app.name')}</p>
+          <p className="font-display text-sm font-extrabold tracking-[0.3em] text-fg">{t('app.name')}</p>
         </div>
       </div>
     )
@@ -67,7 +67,7 @@ export default function App() {
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-ink/90 backdrop-blur md:flex lg:w-64">
           <div className="flex h-16 items-center px-6">
-            <span className="font-display text-[15px] font-extrabold tracking-[0.28em] text-zinc-100">{t('app.name')}</span>
+            <span className="font-display text-[15px] font-extrabold tracking-[0.28em] text-fg">{t('app.name')}</span>
           </div>
           <nav className="flex flex-1 flex-col gap-1 px-3 py-2">
             {TABS.map((tabs) => {
@@ -79,13 +79,13 @@ export default function App() {
                   onClick={() => setTab(tabs.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                    active ? 'text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
+                    active ? 'text-fg' : 'text-muted hover:text-fg'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active"
-                      className="absolute inset-0 rounded-xl bg-zinc-100/[0.06] ring-1 ring-white/5"
+                      className="absolute inset-0 rounded-xl bg-accent/10"
                       transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                     />
                   )}
@@ -96,7 +96,7 @@ export default function App() {
             })}
           </nav>
           <div className="border-t border-line px-6 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{t('app.tagline')}</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted">{t('app.tagline')}</p>
           </div>
         </aside>
 
@@ -145,7 +145,7 @@ export default function App() {
 
         {/* Mobile bottom nav */}
         {showNav && (
-          <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-line bg-panel/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-line bg-panel/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
             <div className="grid grid-cols-4">
               {TABS.map((tabs) => (
                 <button
@@ -154,13 +154,13 @@ export default function App() {
                   onClick={() => setTab(tabs.id)}
                   aria-current={tab === tabs.id ? 'page' : undefined}
                   className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
-                    tab === tabs.id ? 'text-brand-300' : 'text-zinc-600'
+                    tab === tabs.id ? 'text-fg' : 'text-muted'
                   }`}
                 >
                   {tab === tabs.id && (
                     <motion.span
                       layoutId="tab-pill"
-                      className="absolute inset-0 rounded-xl bg-brand-400/15"
+                      className="absolute inset-0 rounded-xl bg-accent/10"
                       transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                     />
                   )}
@@ -182,7 +182,7 @@ export default function App() {
           const data = {
             nome: form.nome.trim(),
             icone: form.icone,
-            cor: modal.initial ? modal.initial.cor : '#a78bfa',
+            cor: modal.initial ? modal.initial.cor : '#EDEDED',
             tipo: form.tipo,
             meta_atual: form.tipo === 'binario' || isOneTime ? 1 : Number(form.meta_atual) || 1,
             unidade: form.tipo === 'binario' || isOneTime ? '' : form.unidade.trim(),

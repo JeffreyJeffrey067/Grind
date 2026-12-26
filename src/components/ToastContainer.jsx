@@ -34,9 +34,9 @@ function Toast({ toast }) {
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
       onClick={() => dismissToast(toast.id)}
-      className="relative mx-4 w-[calc(100%-2rem)] cursor-pointer rounded-xl border border-line bg-panel2 p-4"
+      className="relative mx-4 w-[calc(100%-2rem)] cursor-pointer rounded-xl border border-edge bg-panel2 p-4"
     >
-      <p className="text-sm font-semibold text-zinc-100">{title}</p>
+      <p className="text-sm font-semibold text-fg">{title}</p>
       <p className="mt-0.5 text-sm text-muted">{body}</p>
     </motion.div>
   )

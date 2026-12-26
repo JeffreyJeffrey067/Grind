@@ -130,13 +130,13 @@ export default function Settings() {
   return (
     <div className="px-4 pt-6 pb-8">
       <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-50">{t('settings.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{t('settings.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
       </motion.div>
 
       <div className="card mt-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>
-        <div className="mt-2 flex rounded-full border border-line bg-panel2 p-0.5">
+        <div className="mt-2 flex rounded-full border border-edge bg-panel2 p-0.5">
           {[
             { id: 'en', label: t('settings.english') },
             { id: 'pt', label: t('settings.portuguese') },
@@ -147,7 +147,7 @@ export default function Settings() {
               onClick={() => setLang(l.id)}
               aria-pressed={lang === l.id}
               className={`tap flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                lang === l.id ? 'bg-brand-400/20 text-brand-200' : 'text-zinc-500'
+                lang === l.id ? 'bg-accent/15 text-fg' : 'text-muted'
               }`}
             >
               {l.label}
@@ -158,14 +158,14 @@ export default function Settings() {
 
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.notifTitle')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('settings.notifHint')}</p>
+        <p className="mt-1 text-xs text-muted">{t('settings.notifHint')}</p>
 
         <div className="mt-3 flex items-center justify-between">
           <span className="text-sm font-semibold">{t('settings.master')}</span>
           <Toggle label={t('settings.master')} on={notificationsEnabled} onChange={onMaster} />
         </div>
 
-        <button className="btn-outline-brand mt-3 w-full text-xs" onClick={onTestNotification}>
+        <button className="btn-outline-accent mt-3 w-full text-xs" onClick={onTestNotification}>
           {t('settings.testNotif')}
         </button>
 
@@ -184,8 +184,7 @@ export default function Settings() {
                   aria-label={t('settings.dailyReminder')}
                   value={reminderTime}
                   onChange={(e) => setReminderTime(e.target.value)}
-                  className="w-full rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base text-zinc-200 outline-none focus:border-brand-400"
-                  style={{ colorScheme: 'dark' }}
+                  className="w-full rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base text-fg outline-none focus:border-accent"
                 />
               )}
               <ToggleRow label={t('settings.streakWarnings')} on={streakWarnings} onChange={setStreakWarnings} />
@@ -194,21 +193,21 @@ export default function Settings() {
           </motion.div>
         )}
 
-        {notifMsg && <p className="mt-3 text-xs font-semibold text-brand-300">{notifMsg}</p>}
+        {notifMsg && <p className="mt-3 text-xs font-semibold text-fg">{notifMsg}</p>}
       </div>
 
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.export')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('settings.exportDesc')}</p>
-        <button className="btn-brand mt-3 w-full" onClick={onExport} disabled={busy}>
+        <p className="mt-1 text-xs text-muted">{t('settings.exportDesc')}</p>
+        <button className="btn-accent mt-3 w-full" onClick={onExport} disabled={busy}>
           {t('settings.exportBtn')}
         </button>
       </div>
 
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.import')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('settings.importDesc')}</p>
-        <label className="btn-outline-brand mt-3 w-full cursor-pointer">
+        <p className="mt-1 text-xs text-muted">{t('settings.importDesc')}</p>
+        <label className="btn-outline-accent mt-3 w-full cursor-pointer">
           {t('settings.importBtn')}
           <input type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
         </label>
@@ -219,7 +218,7 @@ export default function Settings() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className={`mt-4 text-center text-sm font-bold ${
-            status === 'error' ? 'text-zinc-300' : 'text-brand-300'
+            status === 'error' ? 'text-fg' : 'text-fg'
           }`}
         >
           {status === 'exported' && t('settings.exported')}
@@ -230,7 +229,7 @@ export default function Settings() {
 
       <div className="card mt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('install.settingsTitle')}</span>
-        <p className="mt-1 text-xs text-zinc-500">{t('install.settingsSub')}</p>
+        <p className="mt-1 text-xs text-muted">{t('install.settingsSub')}</p>
         <button className="btn-ghost mt-3 w-full" onClick={() => setShowInstallGuide(true)}>
           {t('install.showMe')}
         </button>
@@ -239,7 +238,7 @@ export default function Settings() {
       <AnimatePresence>
         {pendingImport && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-8"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 px-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -249,7 +248,7 @@ export default function Settings() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
               transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-              className="w-full max-w-sm rounded-3xl border border-line bg-panel p-5"
+              className="w-full max-w-sm rounded-3xl border border-edge bg-panel p-5"
             >
               <h3 className="text-lg font-extrabold">{t('settings.confirmTitle')}</h3>
               <p className="mt-2 text-sm text-muted">{t('settings.confirmText')}</p>
@@ -257,7 +256,7 @@ export default function Settings() {
                 <button className="btn-ghost flex-1" onClick={() => setPendingImport(null)}>
                   {t('settings.cancel')}
                 </button>
-                <button className="btn-brand flex-1" onClick={confirmImport} disabled={busy}>
+                <button className="btn-accent flex-1" onClick={confirmImport} disabled={busy}>
                   {t('settings.confirm')}
                 </button>
               </div>
@@ -279,11 +278,11 @@ function Toggle({ label, on, onChange }) {
       aria-label={label}
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${on ? 'bg-brand-400' : 'bg-zinc-700'}`}
+      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full border border-edge p-1 transition-colors ${on ? 'bg-accent' : 'bg-accent/15'}`}
     >
       <motion.span
         layout
-        className="h-6 w-6 rounded-full bg-white shadow"
+        className="h-6 w-6 rounded-full bg-ink ring-1 ring-edge"
         animate={{ x: on ? 28 : 0 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       />

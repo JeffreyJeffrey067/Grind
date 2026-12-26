@@ -11,7 +11,7 @@ export default function DeloadModal({ pending, onAccept, onDecline }) {
     <AnimatePresence>
       {pending && (
         <motion.div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-8"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay/70 px-8"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -23,15 +23,15 @@ export default function DeloadModal({ pending, onAccept, onDecline }) {
             transition={{ type: 'spring', stiffness: 280, damping: 26 }}
             className="relative w-full max-w-sm text-center"
           >
-            <h2 className="font-display text-xl font-bold leading-snug text-zinc-50">
+            <h2 className="font-display text-xl font-bold leading-snug text-fg">
               {t('deload.title')}
             </h2>
             <p className="mt-2 text-sm text-muted">{t('deload.sub')}</p>
 
             {habit && (
-              <div className="mt-5 rounded-xl border border-line bg-panel p-3 text-left">
-                <p className="text-xs font-semibold text-zinc-300">{habit.nome}</p>
-                <p className="mt-1 text-sm font-extrabold tabular-nums text-brand-300">
+              <div className="mt-5 rounded-xl border border-edge bg-panel p-3 text-left">
+                <p className="text-xs font-semibold text-fg">{habit.nome}</p>
+                <p className="mt-1 text-sm font-extrabold tabular-nums text-fg">
                   {t('deload.avg', pending.metrics.avg7, pending.metrics.delta)}
                 </p>
                 <p className="mt-1 text-xs text-muted">{t('deload.metaLine', pending.metaAnterior, pending.metaNova)}</p>

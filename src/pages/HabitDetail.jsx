@@ -84,7 +84,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       ? ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`
       : ''
 
-  const markButtonClass = isDone ? 'btn-brand w-full' : 'btn-ghost w-full'
+  const markButtonClass = isDone ? 'btn-accent w-full' : 'btn-ghost w-full'
 
   return (
     <motion.div
@@ -108,7 +108,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           {habit.icone}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold tracking-tight text-zinc-50">{habit.nome}</h1>
+          <h1 className="truncate text-xl font-bold tracking-tight text-fg">{habit.nome}</h1>
           <p className="truncate text-sm text-muted">
             {metaText}
             {freqText}
@@ -119,15 +119,15 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       {!isOnetime && (
         <div className="mt-5 grid grid-cols-3 gap-2">
           <div className="card px-2 py-3 text-center">
-            <p className="text-xl font-bold tabular-nums text-zinc-100">{streaks.current}</p>
+            <p className="text-xl font-bold tabular-nums text-fg">{streaks.current}</p>
             <p className="mt-0.5 text-[11px] text-muted">{t('detail.streakNow')}</p>
           </div>
           <div className="card px-2 py-3 text-center">
-            <p className="text-xl font-bold tabular-nums text-zinc-100">{streaks.best}</p>
+            <p className="text-xl font-bold tabular-nums text-fg">{streaks.best}</p>
             <p className="mt-0.5 text-[11px] text-muted">{t('detail.best')}</p>
           </div>
           <div className="card px-2 py-3 text-center">
-            <p className="text-xl font-bold tabular-nums text-brand-300">{week.pct}%</p>
+            <p className="text-xl font-bold tabular-nums text-fg">{week.pct}%</p>
             <p className="mt-0.5 text-[11px] text-muted">{t('detail.week')}</p>
           </div>
         </div>
@@ -135,13 +135,13 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
       <div className="card mt-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-zinc-200">{t('detail.today')}</span>
+          <span className="text-sm font-semibold text-fg">{t('detail.today')}</span>
           {habit.tipo === 'binario' || isOnetime ? (
-            <span className={`text-sm font-semibold ${isDone ? 'text-brand-300' : 'text-muted'}`}>
+            <span className={`text-sm font-semibold ${isDone ? 'text-fg' : 'text-muted'}`}>
               {isDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
             </span>
           ) : (
-            <span className={`text-sm font-semibold tabular-nums ${isDone ? 'text-brand-300' : 'text-muted'}`}>
+            <span className={`text-sm font-semibold tabular-nums ${isDone ? 'text-fg' : 'text-muted'}`}>
               {currentValue} / {habit.meta_atual}{unit}
             </span>
           )}
@@ -159,7 +159,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               value={currentValue}
               onChange={(e) => commit(Number(e.target.value))}
               className="flex-1"
-              style={{ accentColor: '#a78bfa' }}
+              style={{ accentColor: 'rgb(var(--accent))' }}
             />
             <button className="btn-ghost !h-11 !w-11 !p-0 text-xl" onClick={() => step(1)} aria-label="+1">
               +
@@ -173,12 +173,12 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       </div>
 
       <details className="card mt-4 group">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-zinc-200">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-fg">
           <span>{t('detail.noteLabel')}</span>
           <span className="text-xs font-normal text-muted">{entry?.nota ? '•' : '+'}</span>
         </summary>
         <textarea
-          className="mt-3 w-full resize-none rounded-xl border border-line bg-panel2 px-3 py-2.5 text-base outline-none focus:border-brand-400"
+          className="mt-3 w-full resize-none rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base outline-none focus:border-accent"
           placeholder={t('detail.notePlaceholder')}
           maxLength={200}
           rows={2}
@@ -188,7 +188,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
             setNoteSaved(e.target.value.trim() === (entry?.nota ?? ''))
           }}
         />
-        <button className="btn-outline-brand mt-2 w-full !py-2 text-xs" disabled={noteSaved} onClick={saveNote}>
+        <button className="btn-outline-accent mt-2 w-full !py-2 text-xs" disabled={noteSaved} onClick={saveNote}>
           {t('detail.saveNote')}
         </button>
       </details>
@@ -220,8 +220,8 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
         {(selectedNote || selectedDay !== today) && (
           <div className="mt-3 rounded-xl bg-panel2 px-3 py-2.5">
             {selectedNote ? (
-              <p className="text-xs text-zinc-300">
-                <span className="font-semibold text-brand-300">{t('detail.noteForDay')} {fmtShort(selectedDay, months)}:</span>{' '}
+              <p className="text-xs text-fg">
+                <span className="font-semibold text-fg">{t('detail.noteForDay')} {fmtShort(selectedDay, months)}:</span>{' '}
                 {selectedNote}
               </p>
             ) : (
@@ -235,12 +235,12 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
       {habitAdjustments.length > 0 && (
         <div className="card mt-4">
-          <h3 className="text-sm font-semibold text-zinc-200">{t('detail.adjTitle')}</h3>
+          <h3 className="text-sm font-semibold text-fg">{t('detail.adjTitle')}</h3>
           <ul className="mt-3 space-y-2">
             {habitAdjustments.slice(0, 20).map((a) => (
               <li key={a.id} className="flex items-center justify-between rounded-xl bg-panel2 px-3 py-2 text-xs">
                 <span className="text-muted">{fmtShort(a.data, months)}</span>
-                <span className="font-semibold text-zinc-200">
+                <span className="font-semibold text-fg">
                   {a.meta_anterior} → {a.meta_nova}
                 </span>
               </li>

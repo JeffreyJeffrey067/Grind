@@ -51,7 +51,7 @@ export default function Dashboard({ onOpenHabit }) {
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-medium text-muted">{dateLabel}</p>
         {contract.total > 0 && (
-          <p className="text-sm font-semibold tabular-nums text-zinc-200">
+          <p className="text-sm font-semibold tabular-nums text-fg">
             {contract.met}/{contract.total}
           </p>
         )}
@@ -60,7 +60,7 @@ export default function Dashboard({ onOpenHabit }) {
       {contract.total > 0 && (
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-line" aria-hidden>
           <motion.div
-            className="h-full rounded-full bg-brand-400"
+            className="h-full rounded-full bg-accent"
             initial={false}
             animate={{ width: `${pct}%` }}
             transition={reduce ? { duration: 0 } : { duration: 0.25 }}

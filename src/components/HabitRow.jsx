@@ -44,7 +44,7 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
       }}
       whileTap={{ scale: 0.985 }}
       className={`relative cursor-pointer rounded-xl border px-3.5 py-3 ${
-        met ? 'border-brand-400/40 bg-panel' : 'border-line bg-panel'
+        met ? 'border-accent/40 bg-panel' : 'border-edge bg-panel'
       } ${isOnetime ? 'border-dashed' : ''}`}
     >
       <div className="flex items-center gap-3">
@@ -53,8 +53,8 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-100">{habit.nome}</p>
-          <p className={`truncate text-[11px] ${met ? 'text-brand-300' : 'text-muted'}`}>{valueLine}</p>
+          <p className="truncate text-sm font-semibold text-fg">{habit.nome}</p>
+          <p className={`truncate text-[11px] ${met ? 'text-fg' : 'text-muted'}`}>{valueLine}</p>
         </div>
 
         {isBinary ? (
@@ -66,18 +66,18 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
             aria-label={met ? t('habitRow.unmarkDone') : t('habitRow.markDone')}
             aria-pressed={met}
             className={`tap relative flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-              met ? 'bg-brand-400' : 'bg-zinc-700'
+              met ? 'bg-accent' : 'bg-accent/15'
             }`}
           >
             <motion.span
               layout
-              className="h-6 w-6 rounded-full bg-white"
+              className="h-6 w-6 rounded-full bg-ink ring-1 ring-edge"
               animate={{ x: met ? 20 : 0 }}
               transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
             />
           </button>
         ) : (
-          <span className={`shrink-0 text-xs font-semibold tabular-nums ${met ? 'text-brand-300' : 'text-muted'}`}>
+          <span className={`shrink-0 text-xs font-semibold tabular-nums ${met ? 'text-fg' : 'text-muted'}`}>
             {Math.round(Math.min(100, ((entry?.valor ?? 0) / (habit.meta_atual || 1)) * 100))}%
           </span>
         )}

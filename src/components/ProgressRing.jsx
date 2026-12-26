@@ -14,7 +14,7 @@ export default function ProgressRing({ pct, color, size = 64, stroke = 6, childr
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#1c1c20"
+          stroke="rgb(var(--line))"
           strokeWidth={stroke}
         />
         <motion.circle
