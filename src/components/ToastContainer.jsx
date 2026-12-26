@@ -9,17 +9,21 @@ function Toast({ toast }) {
   const dismissToast = useStore((s) => s.dismissToast)
 
   const title =
-    toast.kind === 'best'
-      ? t('toast.bestTitle')
-      : toast.kind === 'adjust-down'
-        ? t('toast.adjustDownTitle')
-        : t('toast.adjustUpTitle')
+    toast.kind === 'milestone'
+      ? t('toast.milestoneTitle', toast.streak)
+      : toast.kind === 'best'
+        ? t('toast.bestTitle')
+        : toast.kind === 'adjust-down'
+          ? t('toast.adjustDownTitle')
+          : t('toast.adjustUpTitle')
   const body =
-    toast.kind === 'best'
-      ? t('toast.best', toast.habitNome, toast.streak)
-      : toast.kind === 'adjust-down'
-        ? t('toast.adjustDown', toast.habitNome, toast.metaAnterior, toast.metaNova)
-        : t('toast.adjustUp', toast.habitNome, toast.metaAnterior, toast.metaNova)
+    toast.kind === 'milestone'
+      ? toast.habitNome
+      : toast.kind === 'best'
+        ? t('toast.best', toast.habitNome, toast.streak)
+        : toast.kind === 'adjust-down'
+          ? t('toast.adjustDown', toast.habitNome, toast.metaAnterior, toast.metaNova)
+          : t('toast.adjustUp', toast.habitNome, toast.metaAnterior, toast.metaNova)
 
   useEffect(() => {
     const tmr = setTimeout(() => dismissToast(toast.id), 4000)

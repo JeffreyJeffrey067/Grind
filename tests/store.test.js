@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto'
 import { useStore, checkDayRollover, db } from '../src/store/useStore.js'
 import { todayKey, addDays } from '../src/logic/dates.js'
 import { upsertEntry, addAdjustment } from '../src/db/db.js'
+import { STREAK_MILESTONES } from '../src/logic/progressive.js'
 
 const habit = (over = {}) => ({
   id: 'h1',
@@ -35,7 +36,7 @@ async function reset() {
     today: todayKey(),
     loading: false,
     pendingDeload: null,
-    celebration: null,
+    toasts: [],
   })
 }
 
@@ -103,7 +104,46 @@ describe('setValue — celebração de streak', () => {
     })
 
     await useStore.getState().setValue('h1', t, 10)
-    expect(useStore.getState().celebration).toBeNull()
+    expect(useStore.getState().toasts.some((x) => x.kind === 'milestone')).toBe(false)
+  })
+
+  it('só celebra aos 7, 30 e 100 dias', () => {
+    expect([...STREAK_MILESTONES].sort((a, b) => a - b)).toEqual([7, 30, 100])
+  })
+
+  it('mostra um toast curto aos 7 dias', async () => {
+    const t = todayKey()
+    const map = {}
+    for (let i = 1; i <= 6; i += 1) {
+      const d = addDays(t, -i)
+      map[d] = { id: `h1|${d}`, habit_id: 'h1', data: d, valor: 10, completo: true }
+    }
+    useStore.setState({
+      habits: [habit({ tipo: 'quantidade', meta_atual: 10, unidade: 'reps', dias_sucesso_seguidos: 100, falhas_semana: 100, data_criacao: '2026-01-01T00:00:00.000Z' })],
+      entries: { h1: map },
+      toasts: [],
+    })
+
+    await useStore.getState().setValue('h1', t, 10)
+    const milestone = useStore.getState().toasts.find((x) => x.kind === 'milestone')
+    expect(milestone).toMatchObject({ kind: 'milestone', streak: 7, habitNome: 'Treino' })
+  })
+
+  it('não celebra aos 8 dias', async () => {
+    const t = todayKey()
+    const map = {}
+    for (let i = 1; i <= 7; i += 1) {
+      const d = addDays(t, -i)
+      map[d] = { id: `h1|${d}`, habit_id: 'h1', data: d, valor: 10, completo: true }
+    }
+    useStore.setState({
+      habits: [habit({ tipo: 'quantidade', meta_atual: 10, unidade: 'reps', dias_sucesso_seguidos: 100, falhas_semana: 100, data_criacao: '2026-01-01T00:00:00.000Z' })],
+      entries: { h1: map },
+      toasts: [],
+    })
+
+    await useStore.getState().setValue('h1', t, 10)
+    expect(useStore.getState().toasts.some((x) => x.kind === 'milestone')).toBe(false)
   })
 })
 

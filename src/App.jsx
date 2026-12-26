@@ -10,7 +10,6 @@ import HabitDetail from './pages/HabitDetail.jsx'
 import HabitModal from './components/HabitModal.jsx'
 import ToastContainer from './components/ToastContainer.jsx'
 import DeloadModal from './components/DeloadModal.jsx'
-import CelebrationModal from './components/CelebrationModal.jsx'
 import { IconToday, IconProgress, IconHabits, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
 
@@ -31,8 +30,6 @@ export default function App() {
   const pendingDeload = useStore((s) => s.pendingDeload)
   const acceptDeload = useStore((s) => s.acceptDeload)
   const declineDeload = useStore((s) => s.declineDeload)
-  const celebration = useStore((s) => s.celebration)
-  const dismissCelebration = useStore((s) => s.dismissCelebration)
 
   const [tab, setTab] = useState('hoje')
   const [detailId, setDetailId] = useState(null)
@@ -202,8 +199,6 @@ export default function App() {
       />
 
       <DeloadModal pending={pendingDeload} onAccept={acceptDeload} onDecline={declineDeload} />
-
-      <CelebrationModal celebration={celebration} onClose={dismissCelebration} />
 
       <ToastContainer />
     </MotionConfig>

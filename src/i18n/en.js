@@ -126,14 +126,8 @@ export default {
     decline: 'Keep target',
   },
 
-  celebration: {
-    streakLabel: (n) => (n === 1 ? 'day streak' : 'day streak'),
-    newBest: 'Personal best',
-    sub: 'Keep going.',
-    go: 'Close',
-  },
-
   toast: {
+    milestoneTitle: (n) => `${n}-day streak`,
     adjustUpTitle: 'Target raised',
     adjustDownTitle: 'Target lowered',
     bestTitle: 'New best',

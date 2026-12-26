@@ -126,14 +126,8 @@ export default {
     decline: 'Manter meta',
   },
 
-  celebration: {
-    streakLabel: (n) => (n === 1 ? 'dia de sequência' : 'dias de sequência'),
-    newBest: 'Recorde pessoal',
-    sub: 'Continua.',
-    go: 'Fechar',
-  },
-
   toast: {
+    milestoneTitle: (n) => `${n} dias seguidos`,
     adjustUpTitle: 'Meta aumentada',
     adjustDownTitle: 'Meta baixada',
     bestTitle: 'Novo recorde',

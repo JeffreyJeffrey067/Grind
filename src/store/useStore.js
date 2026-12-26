@@ -76,7 +76,6 @@ export const useStore = create((set, get) => ({
   loading: true,
   toasts: [],
   pendingDeload: null,
-  celebration: null,
 
   async init() {
     const settled = await Promise.allSettled([getAllHabits(), getAllEntries(), getAllAdjustments()])
@@ -218,17 +217,10 @@ export const useStore = create((set, get) => ({
     if (!habit) return
     const map = entries[habitId] || {}
 
-    const { best: prevBest, current: prevCurrent } = computeStreaks(habit, entriesBefore[habitId] || {}, today)
-    const { current, best } = computeStreaks(habit, map, today)
-    if (current > prevCurrent && (current > prevBest || STREAK_MILESTONES.has(current))) {
-      set({
-        celebration: {
-          habitId,
-          habitNome: habit.nome,
-          streak: current,
-          newBest: current > prevBest,
-        },
-      })
+    const { current: prevCurrent } = computeStreaks(habit, entriesBefore[habitId] || {}, today)
+    const { current } = computeStreaks(habit, map, today)
+    if (current > prevCurrent && STREAK_MILESTONES.has(current)) {
+      get().addToast({ kind: 'milestone', habitId, habitNome: habit.nome, streak: current })
     }
 
     if (habit.tipo === 'binario' || isOneTime(habit)) return
@@ -302,10 +294,6 @@ export const useStore = create((set, get) => ({
     }))
   },
 
-  dismissCelebration() {
-    set({ celebration: null })
-  },
-
   async applyAdjustment(habit, adj) {
     set((s) => ({
       adjustments: [adj, ...s.adjustments],
@@ -358,7 +346,6 @@ export const useStore = create((set, get) => ({
       adjustments: imported.adjustments,
       today: todayKey(),
       pendingDeload: null,
-      celebration: null,
     })
   },
 

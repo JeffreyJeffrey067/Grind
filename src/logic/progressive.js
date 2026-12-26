@@ -55,4 +55,4 @@ export function deloadMetrics(habit, entries, today) {
   return { avg7, delta }
 }
 
-export const STREAK_MILESTONES = new Set([2, 3, 4, 5, 7, 10, 14, 21, 30, 45, 60, 100, 150, 200, 300, 500])
+export const STREAK_MILESTONES = new Set([7, 30, 100])
