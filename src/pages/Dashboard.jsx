@@ -68,9 +68,7 @@ export default function Dashboard({ onOpenHabit }) {
             {contract.met}/{contract.total} · {t('dashboard.streak')} {streak}
           </p>
         </div>
-        <ProgressRing pct={score} color="rgb(var(--accent))" size={92} stroke={6}>
-          <span className="text-[11px] text-muted">/ 100</span>
-        </ProgressRing>
+        <ProgressRing pct={score} color="rgb(var(--accent))" size={92} stroke={6} />
       </div>
 
       <div
