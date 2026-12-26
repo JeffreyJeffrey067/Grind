@@ -4,6 +4,7 @@ import { useLang } from '../i18n/index.js'
 import en from '../i18n/en.js'
 import pt from '../i18n/pt.js'
 import { computeDueNotifications } from '../logic/notifications.js'
+import { isNativeApp } from '../logic/native.js'
 
 const NOTIFIED_KEY = 'grind.notified'
 const TICK_MS = 60000
@@ -83,7 +84,7 @@ function withTimeout(promise, ms) {
 
 async function getRegistration() {
   try {
-    if (!('serviceWorker' in navigator)) return null
+    if (isNativeApp() || !('serviceWorker' in navigator)) return null
     // sw.js is registered at app start in PROD; wait briefly for it so we can
     // deliver through the SW (the only path that works on Android/iOS PWA).
     if (import.meta.env.DEV) return await navigator.serviceWorker.getRegistration()

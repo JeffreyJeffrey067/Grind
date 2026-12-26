@@ -12,6 +12,7 @@ import ToastContainer from './components/ToastContainer.jsx'
 import DeloadModal from './components/DeloadModal.jsx'
 import { IconToday, IconProgress, IconHabits, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
+import { isNativeApp } from './logic/native.js'
 
 const TABS = [
   { id: 'hoje', key: 'tabHoje', Icon: IconToday },
@@ -38,7 +39,7 @@ export default function App() {
   useEffect(() => {
     init()
     startNotificationScheduler()
-    if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    if (!isNativeApp() && import.meta.env.PROD && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
       // Keep reminders working when the installed PWA is closed (Chromium).
       registerPeriodicSync()
