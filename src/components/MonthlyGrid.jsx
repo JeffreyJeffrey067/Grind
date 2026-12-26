@@ -53,8 +53,13 @@ export default function MonthlyGrid({ habit, entries, today, year, month, select
               }}
               title={cell.date}
             >
-              {isToday && <span className="absolute left-1 top-1 h-1 w-1 rounded-full bg-fg" />}
-              <span className={done ? 'hidden' : ''}>{d.getDate()}</span>
+              {isToday && (
+                <span
+                  className="absolute left-1 top-1 h-1 w-1 rounded-full"
+                  style={{ background: done ? 'rgb(var(--bg))' : 'rgb(var(--fg))' }}
+                />
+              )}
+              <span>{d.getDate()}</span>
               {hasNote && <span className="absolute bottom-0.5 right-0.5 h-1 w-1 rounded-full bg-fg" />}
             </motion.button>
           )

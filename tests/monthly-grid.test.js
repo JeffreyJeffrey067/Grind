@@ -48,4 +48,23 @@ describe('MonthlyGrid — 7 colunas, cada data no dia da semana certo', () => {
     expect(html.match(/aria-label="\d{4}-\d{2}-\d{2}/g) || []).toHaveLength(cells.length)
     expect(html).toContain('aria-label="2026-12-26"')
   })
+
+  it('mostra o número num dia cumprido com cor de contraste (não escondido)', () => {
+    const habit = { id: 'h', nome: 'H', meta_atual: 1, tipo: 'binario' }
+    const html = renderToString(
+      React.createElement(MonthlyGrid, {
+        habit,
+        entries: { '2026-12-26': { completo: true, valor: null } },
+        today: '2026-12-27',
+        year: 2026,
+        month: 11,
+        selected: '2026-12-27',
+        onSelect() {},
+      }),
+    )
+    const cell = html.match(/<button[^>]*aria-label="2026-12-26[^"]*"[\s\S]*?<\/button>/)?.[0] || ''
+    expect(cell).toContain('>26<')
+    expect(cell).not.toContain('hidden')
+    expect(cell).toContain('rgb(var(--bg))')
+  })
 })
