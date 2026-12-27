@@ -6,6 +6,7 @@ import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
 import { isSupported, getPermission, requestPermission, runCheck, showNotification } from '../services/notifications.js'
 import InstallGuide from '../components/InstallGuide.jsx'
+import { saveBackup } from '../services/backup.js'
 
 export default function Settings() {
   const reduce = useReducedMotion()
@@ -76,17 +77,7 @@ export default function Settings() {
     try {
       setBusy(true)
       const data = await useStore.getState().exportBackup()
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      const d = new Date()
-      const pad = (n) => String(n).padStart(2, '0')
-      a.download = `grind-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      await saveBackup(data)
       setStatus('exported')
     } catch (e) {
       console.error(e)
