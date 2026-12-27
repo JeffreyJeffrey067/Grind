@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import MonthlyGrid from '../components/MonthlyGrid.jsx'
+import { lightHaptic } from '../services/haptics.js'
 import { fmtShort } from '../logic/dates.js'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress } from '../logic/stats.js'
@@ -32,6 +33,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const [selectedDay, setSelectedDay] = useState(today)
   const [note, setNoteDraft] = useState(entry?.nota ?? '')
   const [noteSaved, setNoteSaved] = useState(true)
+  const [markPop, setMarkPop] = useState(false)
 
   if (!habit) {
     return (
@@ -61,6 +63,10 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
   async function markToday() {
     setDraft(null)
+    if (!isDone) {
+      setMarkPop(true)
+      lightHaptic()
+    }
     await toggleToday(habit.id)
   }
 
@@ -159,7 +165,11 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           </div>
         )}
 
-        <button className={`${markButtonClass} mt-4`} onClick={markToday}>
+        <button
+          className={`${markButtonClass} mt-4 ${markPop ? 'mark-pop' : ''}`}
+          onClick={markToday}
+          onAnimationEnd={() => setMarkPop(false)}
+        >
           {isDone ? t('detail.doneToday') : t('detail.markDone')}
         </button>
       </div>

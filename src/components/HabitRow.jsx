@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useT } from '../i18n/index.js'
 import { fmtShort, freqKind } from '../logic/dates.js'
 import { habitState } from '../logic/state.js'
+import { lightHaptic } from '../services/haptics.js'
 
 export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
+  const [pop, setPop] = useState(false)
   const { t, tList } = useT()
   const isOnetime = habit.tipo === 'onetime'
   const current = entry?.valor ?? 0
@@ -53,13 +56,18 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
         type="button"
         onClick={(e) => {
           e.stopPropagation()
+          if (!met) {
+            setPop(true)
+            lightHaptic()
+          }
           onToggle(habit.id)
         }}
+        onAnimationEnd={() => setPop(false)}
         aria-label={met ? t('habitRow.unmarkDone') : t('habitRow.markDone')}
         aria-pressed={met}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-lg font-semibold active:scale-95 ${
-          met ? 'border-transparent bg-accent text-ink' : 'border-edge bg-transparent text-fg'
-        }`}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-lg font-semibold ${
+          pop ? 'mark-pop' : ''
+        } ${met ? 'border-transparent bg-accent text-ink' : 'border-edge bg-transparent text-fg'}`}
       >
         {met ? '✓' : '+'}
       </button>
