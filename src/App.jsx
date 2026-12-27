@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import { useStore } from './store/useStore.js'
 import { useT } from './i18n/index.js'
 import Dashboard from './pages/Dashboard.jsx'
@@ -22,7 +22,6 @@ const TABS = [
 ]
 
 export default function App() {
-  const reduce = useReducedMotion()
   const { t } = useT()
   const init = useStore((s) => s.init)
   const loading = useStore((s) => s.loading)
@@ -76,17 +75,11 @@ export default function App() {
                   key={tabs.id}
                   onClick={() => setTab(tabs.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                  className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${
                     active ? 'text-fg' : 'text-muted hover:text-fg'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="sidebar-active"
-                      className="absolute inset-0 rounded-xl bg-accent/10"
-                      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    />
-                  )}
+                  {active && <span className="absolute inset-0 rounded-xl bg-accent/10" />}
                   <tabs.Icon className="relative h-5 w-5 shrink-0" />
                   <span className="relative">{t(`app.${tabs.key}`)}</span>
                 </button>
@@ -101,43 +94,26 @@ export default function App() {
         {/* Main */}
         <main className="md:pl-60 lg:pl-64">
           <div className="mx-auto min-h-dvh w-full max-w-md pb-24 md:max-w-2xl md:pb-16">
-            <AnimatePresence>
-              {detailId ? (
-                <motion.div
-                  key="detail"
-                  className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]"
-                  initial={{ opacity: 1 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <HabitDetail
-                    habitId={detailId}
-                    onClose={() => setDetailId(null)}
-                    onEdit={(h) => setModal({ open: true, initial: h })}
+            {detailId ? (
+              <div className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]">
+                <HabitDetail
+                  habitId={detailId}
+                  onClose={() => setDetailId(null)}
+                  onEdit={(h) => setModal({ open: true, initial: h })}
+                />
+              </div>
+            ) : (
+              <>
+                {tab === 'hoje' && (
+                  <Dashboard
+                    onOpenHabit={(id) => (id == null ? setModal({ open: true, initial: null }) : openDetail(id))}
                   />
-                </motion.div>
-              ) : (
-                <motion.div key={tab} className="min-h-dvh" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={tab}
-                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      {tab === 'hoje' && (
-                        <Dashboard
-                          onOpenHabit={(id) => (id == null ? setModal({ open: true, initial: null }) : openDetail(id))}
-                        />
-                      )}
-                      {tab === 'stats' && <Stats />}
-                      {tab === 'habits' && <Habits onAdd={() => setModal({ open: true, initial: null })} />}
-                      {tab === 'settings' && <Settings />}
-                    </motion.div>
-                  </AnimatePresence>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                )}
+                {tab === 'stats' && <Stats />}
+                {tab === 'habits' && <Habits onAdd={() => setModal({ open: true, initial: null })} />}
+                {tab === 'settings' && <Settings />}
+              </>
+            )}
           </div>
         </main>
 
@@ -151,17 +127,11 @@ export default function App() {
                   key={tabs.id}
                   onClick={() => setTab(tabs.id)}
                   aria-current={tab === tabs.id ? 'page' : undefined}
-                  className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold transition ${
+                  className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold ${
                     tab === tabs.id ? 'text-fg' : 'text-muted'
                   }`}
                 >
-                  {tab === tabs.id && (
-                    <motion.span
-                      layoutId="tab-pill"
-                      className="absolute inset-0 rounded-xl bg-accent/10"
-                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    />
-                  )}
+                  {tab === tabs.id && <span className="absolute inset-0 rounded-xl bg-accent/10" />}
                   <tabs.Icon className="relative h-5 w-5" />
                   <span className="relative">{t(`app.${tabs.key}`)}</span>
                 </button>

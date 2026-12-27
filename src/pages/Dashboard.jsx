@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitRow from '../components/HabitRow.jsx'
@@ -11,7 +10,6 @@ import { computeStreaks } from '../logic/streaks.js'
 import { dayScore, last30Days } from '../logic/stats.js'
 
 export default function Dashboard({ onOpenHabit }) {
-  const reduce = useReducedMotion()
   const { t, tList } = useT()
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
@@ -92,25 +90,16 @@ export default function Dashboard({ onOpenHabit }) {
 
       {rows.length > 0 && (
         <div className="mt-6 border-t border-line">
-          <AnimatePresence mode="popLayout">
-            {rows.map((item) => (
-              <motion.div
-                key={item.habit.id}
-                layout
-                initial={reduce ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0 }}
-              >
-                <HabitRow
-                  habit={item.habit}
-                  entry={item.entry}
-                  state={item.state}
-                  onOpen={() => onOpenHabit(item.habit.id)}
-                  onToggle={toggleToday}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {rows.map((item) => (
+            <HabitRow
+              key={item.habit.id}
+              habit={item.habit}
+              entry={item.entry}
+              state={item.state}
+              onOpen={() => onOpenHabit(item.habit.id)}
+              onToggle={toggleToday}
+            />
+          ))}
         </div>
       )}
 

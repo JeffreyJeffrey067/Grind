@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useT } from '../i18n/index.js'
 import { fmtShort, freqKind } from '../logic/dates.js'
 import { habitState } from '../logic/state.js'
@@ -27,8 +26,7 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
   })()
 
   return (
-    <motion.div
-      layout
+    <div
       role="button"
       tabIndex={0}
       aria-label={habit.nome}
@@ -40,7 +38,6 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
           onOpen()
         }
       }}
-      whileTap={{ scale: 0.99 }}
       className="flex cursor-pointer items-center gap-3 border-b border-line py-3"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel2 text-base">
@@ -60,12 +57,12 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
         }}
         aria-label={met ? t('habitRow.unmarkDone') : t('habitRow.markDone')}
         aria-pressed={met}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-lg font-semibold transition active:scale-95 ${
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-lg font-semibold active:scale-95 ${
           met ? 'border-transparent bg-accent text-ink' : 'border-edge bg-transparent text-fg'
         }`}
       >
         {met ? '✓' : '+'}
       </button>
-    </motion.div>
+    </div>
   )
 }

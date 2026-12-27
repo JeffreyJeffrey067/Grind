@@ -1,28 +1,14 @@
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 
 export default function DeloadModal({ pending, onAccept, onDecline }) {
-  const reduce = useReducedMotion()
   const { t } = useT()
   const habit = useStore((s) => s.habits.find((h) => h.id === pending?.habitId))
 
   return (
-    <AnimatePresence>
-      {pending && (
-        <motion.div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay/70 px-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 26 }}
-            className="relative w-full max-w-sm text-center"
-          >
+    pending && (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay/70 px-8">
+        <div className="relative w-full max-w-sm text-center">
             <h2 className="font-display text-xl font-bold leading-snug text-fg">
               {t('deload.title')}
             </h2>
@@ -45,10 +31,9 @@ export default function DeloadModal({ pending, onAccept, onDecline }) {
               <button className="btn-outline-brand w-full" onClick={onDecline}>
                 {t('deload.decline')}
               </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    )
   )
 }

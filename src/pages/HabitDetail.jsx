@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import MonthlyGrid from '../components/MonthlyGrid.jsx'
@@ -8,7 +7,6 @@ import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress } from '../logic/stats.js'
 
 export default function HabitDetail({ habitId, onClose, onEdit }) {
-  const reduce = useReducedMotion()
   const { t, tList } = useT()
   const months = tList('months')
   const habit = useStore((s) => s.habits.find((h) => h.id === habitId))
@@ -37,9 +35,9 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
 
   if (!habit) {
     return (
-      <motion.div className="flex h-full items-center justify-center p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <div className="flex h-full items-center justify-center p-8">
         <p className="text-sm text-muted">…</p>
-      </motion.div>
+      </div>
     )
   }
 
@@ -87,13 +85,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const markButtonClass = isDone ? 'btn-accent w-full' : 'btn-ghost w-full'
 
   return (
-    <motion.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-      transition={{ duration: 0.18 }}
-      className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8"
-    >
+    <div className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8">
       <div className="flex items-center justify-between">
         <button className="btn-ghost !px-3" onClick={onClose}>
           {t('detail.back')}
@@ -248,6 +240,6 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           </ul>
         </div>
       )}
-    </motion.div>
+    </div>
   )
 }

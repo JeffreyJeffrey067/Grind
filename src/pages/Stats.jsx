@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import ProgressRing from '../components/ProgressRing.jsx'
@@ -8,7 +7,6 @@ import { weekProgress, monthProgress, trendPct } from '../logic/stats.js'
 import { isScheduledDay } from '../logic/dates.js'
 
 export default function Stats() {
-  const reduce = useReducedMotion()
   const { t } = useT()
   const habits = useStore((s) => s.habits)
   const entries = useStore((s) => s.entries)
@@ -41,10 +39,10 @@ export default function Stats() {
 
   return (
     <div className="px-4 pt-6 pb-8">
-      <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <div>
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t('stats.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('stats.subtitle')}</p>
-      </motion.div>
+      </div>
 
       <div className="mt-5 grid grid-cols-3 gap-3">
         <StatCard label={t('stats.week')} value={`${avgWeek}%`} />
@@ -53,14 +51,11 @@ export default function Stats() {
       </div>
 
       <div className="mt-5 space-y-3">
-        {rows.map((r, i) => {
+        {rows.map((r) => {
           const diff = r.trend.current - r.trend.previous
           return (
-            <motion.div
+            <div
               key={r.habit.id}
-              initial={reduce ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06 }}
               className="card"
             >
               <div className="flex items-center gap-3">
@@ -81,7 +76,7 @@ export default function Stats() {
                   {diff > 0 ? t('stats.up', diff) : diff < 0 ? t('stats.down', Math.abs(diff)) : t('stats.same')}
                 </span>
               </div>
-            </motion.div>
+            </div>
           )
         })}
         {rows.length === 0 && <p className="card text-center text-sm text-muted">{t('stats.empty')}</p>}

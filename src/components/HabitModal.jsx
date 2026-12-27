@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { HABIT_TYPES, PALETTE, ICONS } from '../db/db.js'
 import { useT } from '../i18n/index.js'
 import { todayKey } from '../logic/dates.js'
 
 export default function HabitModal({ open, onClose, onSubmit, initial }) {
-  const reduce = useReducedMotion()
   const { t, tList } = useT()
   const [form, setForm] = useState(() => blank(initial))
   const [submitting, setSubmitting] = useState(false)
@@ -32,26 +30,18 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
   const showFreq = form.tipo !== 'onetime'
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-overlay/70"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
+    open && (
+      <div
+        className="fixed inset-0 z-40 flex items-end justify-center bg-overlay/70"
+        onClick={onClose}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="habit-modal-title"
+          onClick={(e) => e.stopPropagation()}
+          className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl border-t border-line bg-panel no-scrollbar"
         >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="habit-modal-title"
-            onClick={(e) => e.stopPropagation()}
-            initial={reduce ? { y: 0 } : { y: '100%' }}
-            animate={{ y: 0 }}
-            exit={reduce ? { y: 0 } : { y: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl border-t border-line bg-panel no-scrollbar"
-          >
             <div className="shrink-0 px-5 pt-5">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-edge" />
               <div className="flex items-start justify-between gap-4">
@@ -91,7 +81,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       type="button"
                       onClick={() => set('tipo', tipo.value)}
                       aria-pressed={form.tipo === tipo.value}
-                      className={`tap rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                      className={`tap rounded-xl border px-2 py-2 text-xs font-semibold ${
                         form.tipo === tipo.value
                           ? 'border-accent bg-accent/15 text-fg'
                           : 'border-edge bg-panel2 text-muted'
@@ -144,7 +134,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                       type="button"
                       onClick={() => set('frequencia', 'diaria')}
                       aria-pressed={form.frequencia === 'diaria'}
-                      className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold ${
                         form.frequencia === 'diaria'
                           ? 'border-accent bg-accent/15 text-fg'
                           : 'border-edge bg-panel2 text-muted'
@@ -162,7 +152,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                           set('frequencia', next.length ? next : 'diaria')
                         }}
                         aria-pressed={form.frequencia !== 'diaria' && form.frequencia.includes(i)}
-                        className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`tap rounded-full border px-3 py-1.5 text-xs font-semibold ${
                           form.frequencia !== 'diaria' && form.frequencia.includes(i)
                             ? 'border-accent bg-accent/15 text-fg'
                             : 'border-edge bg-panel2 text-muted'
@@ -189,7 +179,7 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                           onClick={() => set('icone', ic)}
                           aria-label={`${t('modal.icon')}: ${ic}`}
                           aria-pressed={form.icone === ic}
-                          className={`flex aspect-square items-center justify-center rounded-lg text-lg transition ${
+                          className={`flex aspect-square items-center justify-center rounded-lg text-lg ${
                             form.icone === ic ? 'bg-accent/20 ring-2 ring-accent' : 'bg-panel hover:bg-accent/10'
                           }`}
                         >
@@ -252,11 +242,10 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
               >
                 {initial ? t('modal.save') : t('modal.submit')}
               </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    )
   )
 }
 

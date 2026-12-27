@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion, AnimatePresence, useReducedMotion, Reorder } from 'framer-motion'
+import { motion, Reorder } from 'framer-motion'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitModal from '../components/HabitModal.jsx'
@@ -11,7 +11,6 @@ export async function confirmDelete(clearConfirming, removeHabit, id) {
 }
 
 export default function Habits({ onAdd }) {
-  const reduce = useReducedMotion()
   const { t, tList } = useT()
   const habits = useStore((s) => s.habits)
   const toggleActive = useStore((s) => s.toggleActive)
@@ -51,16 +50,15 @@ export default function Habits({ onAdd }) {
           {t('habits.edit')}
         </button>
         <button
-          className={`tap flex h-11 w-14 items-center rounded-full border border-edge p-1 transition ${h.ativo ? 'bg-accent' : 'bg-accent/15'}`}
+          className={`tap flex h-11 w-14 items-center rounded-full border border-edge p-1 ${h.ativo ? 'bg-accent' : 'bg-accent/15'}`}
           onClick={() => toggleActive(h.id)}
           aria-label={t('habits.activeAria')}
           aria-pressed={h.ativo}
         >
           <motion.span
-            layout
             className="h-6 w-6 rounded-full bg-ink ring-1 ring-edge"
             animate={{ x: h.ativo ? 28 : 0 }}
-            transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
           />
         </button>
         <button className="tap -m-1 flex h-11 w-11 items-center justify-center text-xs font-semibold text-muted" onClick={() => setConfirming(h.id)} aria-label={t('habits.delete')}>
@@ -72,10 +70,10 @@ export default function Habits({ onAdd }) {
 
   return (
     <div className="px-4 pt-6 pb-8">
-      <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <div>
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t('habits.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('habits.subtitle')}</p>
-      </motion.div>
+      </div>
 
       <button className="btn-primary mt-5 w-full" onClick={onAdd}>
         {t('habits.add')}
@@ -94,12 +92,7 @@ export default function Habits({ onAdd }) {
               className={`card select-none ${h.tipo === 'onetime' ? 'border-dashed' : ''}`}
               style={{ touchAction: 'none' }}
             >
-              <motion.div
-                className="flex w-full items-center gap-3"
-                layout
-                initial={reduce ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
+              <div className="flex w-full items-center gap-3">
                 <span className="flex h-10 w-5 shrink-0 cursor-grab select-none items-center justify-center text-sm text-muted active:cursor-grabbing" aria-hidden>
                   ⋮⋮
                 </span>
@@ -111,7 +104,7 @@ export default function Habits({ onAdd }) {
                   <p className="text-xs text-muted">{detailText(h)}</p>
                 </div>
                 {renderActions(h)}
-              </motion.div>
+              </div>
             </Reorder.Item>
           ))}
         </Reorder.Group>
@@ -121,17 +114,11 @@ export default function Habits({ onAdd }) {
         <>
           <h2 className="mt-6 text-xs font-bold uppercase tracking-widest text-muted">{t('habits.paused')}</h2>
           <div className="mt-2 space-y-3">
-            <AnimatePresence>
-              {inactive.map((h) => (
-                <motion.div
-                  layout
-                  key={h.id}
-                  initial={reduce ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -40 }}
-                  className="card flex items-center gap-3"
-                  style={{ opacity: 0.55 }}
-                >
+            {inactive.map((h) => (
+              <div
+                key={h.id}
+                className="card flex items-center gap-3 opacity-[0.55]"
+              >
                   <span className="w-4 select-none" aria-hidden />
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-panel2 text-xl">
                     {h.icone}
@@ -140,10 +127,9 @@ export default function Habits({ onAdd }) {
                     <p className="truncate text-sm font-bold">{h.nome}</p>
                     <p className="text-xs text-muted">{detailText(h)}</p>
                   </div>
-                  {renderActions(h)}
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                {renderActions(h)}
+              </div>
+            ))}
           </div>
         </>
       )}

@@ -32,7 +32,6 @@ function Toast({ toast }) {
 
   return (
     <motion.div
-      layout
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}

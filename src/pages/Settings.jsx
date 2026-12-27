@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useT } from '../i18n/index.js'
 import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
@@ -9,7 +9,6 @@ import InstallGuide from '../components/InstallGuide.jsx'
 import { saveBackup } from '../services/backup.js'
 
 export default function Settings() {
-  const reduce = useReducedMotion()
   const { t } = useT()
   const lang = useLang((s) => s.lang)
   const setLang = useLang((s) => s.setLang)
@@ -121,10 +120,10 @@ export default function Settings() {
 
   return (
     <div className="px-4 pt-6 pb-8">
-      <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <div>
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t('settings.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
-      </motion.div>
+      </div>
 
       <div className="card mt-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>
@@ -138,7 +137,7 @@ export default function Settings() {
               key={l.id}
               onClick={() => setLang(l.id)}
               aria-pressed={lang === l.id}
-              className={`tap flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`tap flex-1 rounded-full px-3 py-1.5 text-xs font-bold ${
                 lang === l.id ? 'bg-accent/15 text-fg' : 'text-muted'
               }`}
             >
@@ -162,12 +161,7 @@ export default function Settings() {
         </button>
 
         {notificationsEnabled && (
-          <motion.div
-            initial={reduce ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
+          <div>
             <div className="mt-3 space-y-2">
               <ToggleRow
                 label={t('settings.dailyReminder')}
@@ -192,7 +186,7 @@ export default function Settings() {
               <ToggleRow label={t('settings.streakWarnings')} on={streakWarnings} onChange={setStreakWarnings} />
               <ToggleRow label={t('settings.overloadReminders')} on={overloadReminders} onChange={setOverloadReminders} />
             </div>
-          </motion.div>
+          </div>
         )}
 
         {notifMsg && <p className="mt-3 text-xs font-semibold text-fg">{notifMsg}</p>}
@@ -216,17 +210,11 @@ export default function Settings() {
       </div>
 
       {status && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className={`mt-4 text-center text-sm font-bold ${
-            status === 'error' ? 'text-fg' : 'text-fg'
-          }`}
-        >
+        <p className="mt-4 text-center text-sm font-bold text-fg">
           {status === 'exported' && t('settings.exported')}
           {status === 'imported' && t('settings.imported')}
           {status === 'error' && t('settings.importError')}
-        </motion.p>
+        </p>
       )}
 
       <div className="card mt-4">
@@ -237,21 +225,9 @@ export default function Settings() {
         </button>
       </div>
 
-      <AnimatePresence>
-        {pendingImport && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 px-8"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-              className="w-full max-w-sm rounded-3xl border border-edge bg-panel p-5"
-            >
+      {pendingImport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 px-8">
+          <div className="w-full max-w-sm rounded-3xl border border-edge bg-panel p-5">
               <h3 className="text-lg font-extrabold">{t('settings.confirmTitle')}</h3>
               <p className="mt-2 text-sm text-muted">{t('settings.confirmText')}</p>
               <div className="mt-5 flex gap-2.5">
@@ -262,10 +238,9 @@ export default function Settings() {
                   {t('settings.confirm')}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
 
       <InstallGuide open={showInstallGuide} onClose={() => setShowInstallGuide(false)} />
     </div>
@@ -280,10 +255,9 @@ function Toggle({ label, on, onChange }) {
       aria-label={label}
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full border border-edge p-1 transition-colors ${on ? 'bg-accent' : 'bg-accent/15'}`}
+      className={`tap relative flex h-11 w-14 shrink-0 items-center rounded-full border border-edge p-1 ${on ? 'bg-accent' : 'bg-accent/15'}`}
     >
       <motion.span
-        layout
         className="h-6 w-6 rounded-full bg-ink ring-1 ring-edge"
         animate={{ x: on ? 28 : 0 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}

@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useT } from '../i18n/index.js'
 import { detectPlatform } from '../logic/pwa.js'
 
 export default function InstallGuide({ open, onClose }) {
-  const reduce = useReducedMotion()
   const { t, tList } = useT()
   const [platform, setPlatform] = useState(() => {
     const detected = detectPlatform()
@@ -25,26 +23,18 @@ export default function InstallGuide({ open, onClose }) {
   )
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/70 px-0 sm:items-center sm:px-5"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
+    open && (
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/70 px-0 sm:items-center sm:px-5"
+        onClick={onClose}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-guide-title"
+          onClick={(e) => e.stopPropagation()}
+          className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-panel px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 no-scrollbar sm:max-h-[85dvh] sm:rounded-3xl sm:border"
         >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="install-guide-title"
-            onClick={(e) => e.stopPropagation()}
-            initial={reduce ? { y: 0 } : { y: '100%' }}
-            animate={{ y: 0 }}
-            exit={reduce ? { y: 0 } : { y: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-panel px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 no-scrollbar sm:max-h-[85dvh] sm:rounded-3xl sm:border"
-          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-muted">Grind</p>
@@ -74,7 +64,7 @@ export default function InstallGuide({ open, onClose }) {
                   key={p.id}
                   onClick={() => setPlatform(p.id)}
                   aria-pressed={platform === p.id}
-                  className={`tap flex min-h-11 flex-1 items-center justify-center rounded-full px-2 py-1.5 text-xs font-bold transition ${
+                  className={`tap flex min-h-11 flex-1 items-center justify-center rounded-full px-2 py-1.5 text-xs font-bold ${
                     platform === p.id ? 'bg-accent text-ink' : 'text-muted'
                   }`}
                 >
@@ -95,12 +85,11 @@ export default function InstallGuide({ open, onClose }) {
               ))}
             </ol>
 
-            <button type="button" className="btn-primary mt-6 w-full" onClick={onClose}>
-              {t('install.done')}
-            </button>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          <button type="button" className="btn-primary mt-6 w-full" onClick={onClose}>
+            {t('install.done')}
+          </button>
+        </div>
+      </div>
+    )
   )
 }
