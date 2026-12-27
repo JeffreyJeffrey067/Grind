@@ -5,7 +5,7 @@ export default function DayComplete({ onClose }) {
   const { t } = useT()
 
   useEffect(() => {
-    const timer = setTimeout(onClose, 2000)
+    const timer = setTimeout(onClose, 1900)
     return () => clearTimeout(timer)
   }, [onClose])
 
