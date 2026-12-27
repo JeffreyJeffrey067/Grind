@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { normalizeMinimumVersion, normalizeHabitRecord, normalizeEntryRecord } from '../logic/minimum.js'
 
 export const db = new Dexie('grind')
 
@@ -39,7 +40,7 @@ export function newHabitId() {
   return crypto.randomUUID()
 }
 
-export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade, frequencia, passo, dias_sucesso_seguidos, falhas_semana, data_prazo }) {
+export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade, frequencia, passo, dias_sucesso_seguidos, falhas_semana, data_prazo, versao_minima }) {
   const last = await db.habits.orderBy('ordem').last().catch(() => undefined)
   const ordem = last && typeof last.ordem === 'number' ? last.ordem + 1 : 0
   const isOneTime = tipo === 'onetime'
@@ -59,6 +60,7 @@ export async function createHabit({ nome, icone, cor, tipo, meta_atual, unidade,
     data_criacao: nowIso(),
     ativo: true,
     data_prazo: isOneTime ? data_prazo || null : null,
+    versao_minima: normalizeMinimumVersion(versao_minima),
     updated_at: nowIso(),
   }
   const id = await db.habits.add(habit)
@@ -97,13 +99,15 @@ export async function getAllAdjustments() {
   return db.adjustments.orderBy('data').reverse().toArray()
 }
 
-export async function upsertEntry(habit, date, { valor, completo, nota }) {
+export async function upsertEntry(habit, date, { valor, completo, nota, minimo }) {
   const key = entryKey(habit.id, date)
   const existing = await db.entries.where('habit_id').equals(habit.id).and((e) => e.data === date).first()
   if (existing) {
     const patch = {}
     if (valor !== undefined) patch.valor = valor
     if (completo !== undefined) patch.completo = completo
+    if (minimo !== undefined) patch.minimo = minimo === true
+    else if (completo === false) patch.minimo = false
     if (nota !== undefined) patch.nota = nota
     patch.updated_at = nowIso()
     await db.entries.update(existing.id, patch)
@@ -114,7 +118,8 @@ export async function upsertEntry(habit, date, { valor, completo, nota }) {
     habit_id: habit.id,
     data: date,
     valor: valor !== undefined ? valor : null,
-    completo: completo ?? false,
+    completo: completo !== undefined ? completo : minimo === true,
+    minimo: minimo === true,
     nota: nota !== undefined ? nota : null,
     criado_em: nowIso(),
     updated_at: nowIso(),
@@ -153,10 +158,10 @@ export async function exportData() {
   ])
   return {
     app: 'grind',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
-    habits,
-    entries,
+    habits: habits.map(normalizeHabitRecord),
+    entries: entries.map(normalizeEntryRecord),
     adjustments,
   }
 }
@@ -165,11 +170,12 @@ export async function importData(payload) {
   if (!payload || !Array.isArray(payload.habits) || !Array.isArray(payload.entries) || !Array.isArray(payload.adjustments)) {
     throw new Error('Formato inválido: falta habits/entries/adjustments')
   }
-  const habits = payload.habits.map((h) => ({ ...h, ativo: h.ativo !== false, ordem: typeof h.ordem === 'number' ? h.ordem : 0 }))
-  const entries = payload.entries.map((e) => ({
-    ...e,
-    nota: e.nota !== undefined ? e.nota : null,
+  const habits = payload.habits.map((h) => ({
+    ...normalizeHabitRecord(h),
+    ativo: h?.ativo !== false,
+    ordem: typeof h?.ordem === 'number' ? h.ordem : 0,
   }))
+  const entries = payload.entries.map(normalizeEntryRecord)
   const adjustments = payload.adjustments.map((a) => ({ ...a }))
   await db.transaction('rw', db.habits, db.entries, db.adjustments, async () => {
     await db.habits.clear()

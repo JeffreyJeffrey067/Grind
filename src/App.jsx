@@ -280,6 +280,7 @@ export default function App() {
           const isOneTime = form.tipo === 'onetime'
           const data = {
             nome: form.nome.trim(),
+            versao_minima: (form.versao_minima || '').trim(),
             icone: form.icone,
             cor: modal.initial ? modal.initial.cor : '#EDEDED',
             tipo: form.tipo,

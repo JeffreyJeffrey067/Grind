@@ -1,4 +1,5 @@
 import { addDays, datePart, isScheduledDay, nextScheduledDay, prevScheduledDay, isOneTime } from './dates.js'
+import { isFullCompletion, isMinimumEntry } from './minimum.js'
 
 export function isDayCompleted(habit, entry, meta = habit.meta_atual) {
   return !!entry?.completo
@@ -14,11 +15,16 @@ export function computeStreaks(habit, entries, today) {
     .filter((d) => isScheduledDay(habit, d) && isDayCompleted(habit, entries[d], meta))
     .sort()
 
+  // Records (best streak) only count full completions; minimum days keep the
+  // current streak but never raise the record.
+  const fullDays = Object.keys(entries)
+    .filter((d) => isScheduledDay(habit, d) && isFullCompletion(entries[d]))
+    .sort()
   let best = 0
   let run = 0
-  for (let i = 0; i < completed.length; i++) {
-    const d = completed[i]
-    const prev = completed[i - 1]
+  for (let i = 0; i < fullDays.length; i++) {
+    const d = fullDays[i]
+    const prev = fullDays[i - 1]
     run = prev && d === nextScheduledDay(habit, prev) ? run + 1 : 1
     if (run > best) best = run
   }
@@ -49,6 +55,33 @@ export function computeStreaks(habit, entries, today) {
 
 export function consecutiveSuccessDays(habit, entries, today) {
   return computeStreaks(habit, entries, today).current
+}
+
+/**
+ * Consecutive scheduled days with a full completion, used by progressive
+ * overload and milestones. A minimum day breaks the run; a pending today is
+ * skipped so the nudge can still see yesterday's run before today is logged.
+ */
+export function consecutiveFullSuccessDays(habit, entries, today) {
+  if (isOneTime(habit)) return 0
+  const created = datePart(habit.data_criacao) || '0000-00-00'
+  let cursor = today
+  if (!isScheduledDay(habit, cursor)) cursor = prevScheduledDay(habit, cursor)
+  if (cursor < created) return 0
+  if (cursor === today) {
+    if (isMinimumEntry(entries[today])) return 0
+    if (!isFullCompletion(entries[today])) {
+      cursor = prevScheduledDay(habit, cursor)
+      if (cursor < created) return 0
+    }
+  }
+  if (!isFullCompletion(entries[cursor])) return 0
+  let count = 0
+  while (cursor >= created && isFullCompletion(entries[cursor])) {
+    count += 1
+    cursor = prevScheduledDay(habit, cursor)
+  }
+  return count
 }
 
 export function isStreakAtRisk(habit, entries, today) {

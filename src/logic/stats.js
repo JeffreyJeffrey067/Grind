@@ -1,8 +1,10 @@
 import { addDays, datePart, startOfWeek, isScheduledDay, isOneTime, isOneTimeDue } from './dates.js'
 import { isDayCompleted } from './streaks.js'
+import { isMinimumEntry } from './minimum.js'
 
 export function dayProgress(habit, entry) {
   if (!habit || !entry) return 0
+  if (isMinimumEntry(entry)) return 50
   if (entry.completo) return 100
   const meta = Number(habit.meta_atual)
   if (!meta || meta <= 0) return 0

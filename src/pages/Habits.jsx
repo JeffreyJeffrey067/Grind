@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import HabitModal from '../components/HabitModal.jsx'
 import { fmtShort, freqKind } from '../logic/dates.js'
+import { minimumVersionText } from '../logic/minimum.js'
 
 export async function confirmDelete(clearConfirming, removeHabit, id) {
   clearConfirming()
@@ -23,12 +24,17 @@ export default function Habits({ onAdd }) {
   const inactive = habits.filter((h) => !h.ativo)
 
   const detailText = (h) => {
-    if (h.tipo === 'binario') return t('habits.binary')
-    if (h.tipo === 'onetime') return t('habitRow.onetimeDue', fmtShort(h.data_prazo, tList('months')))
-    const unit = h.tipo === 'duracao' ? ' min' : h.unidade ? ` ${h.unidade}` : ''
-    return `${h.meta_atual}${unit} · ${
-      freqKind(h) === 'daily' ? t('habitRow.daily') : t('habitRow.perWeek', h.frequencia.length)
-    }`
+    let base
+    if (h.tipo === 'binario') base = t('habits.binary')
+    else if (h.tipo === 'onetime') base = t('habitRow.onetimeDue', fmtShort(h.data_prazo, tList('months')))
+    else {
+      const unit = h.tipo === 'duracao' ? ' min' : h.unidade ? ` ${h.unidade}` : ''
+      base = `${h.meta_atual}${unit} · ${
+        freqKind(h) === 'daily' ? t('habitRow.daily') : t('habitRow.perWeek', h.frequencia.length)
+      }`
+    }
+    const minimumText = minimumVersionText(h)
+    return minimumText ? `${base} · ${t('habitRow.minimumVersion', minimumText)}` : base
   }
 
   function renderActions(h) {
@@ -146,6 +152,7 @@ export default function Habits({ onAdd }) {
           const isOneTime = form.tipo === 'onetime'
           await useStore.getState().editHabit(editing.id, {
             nome: form.nome.trim(),
+            versao_minima: (form.versao_minima || '').trim(),
             icone: form.icone,
             cor: form.cor,
             tipo: form.tipo,

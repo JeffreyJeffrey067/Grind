@@ -17,6 +17,7 @@ export default function Dashboard({ onOpenHabit }) {
   const adjustments = useStore((s) => s.adjustments)
   const today = useStore((s) => s.today)
   const toggleToday = useStore((s) => s.toggleToday)
+  const toggleMinimumToday = useStore((s) => s.toggleMinimumToday)
 
   const active = useMemo(() => habits.filter((h) => h.ativo), [habits])
 
@@ -103,6 +104,7 @@ export default function Dashboard({ onOpenHabit }) {
               state={item.state}
               onOpen={() => onOpenHabit(item.habit.id)}
               onToggle={toggleToday}
+              onMinimum={toggleMinimumToday}
             />
           ))}
         </div>

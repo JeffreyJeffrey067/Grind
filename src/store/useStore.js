@@ -15,7 +15,8 @@ import {
   importData,
 } from '../db/db.js'
 import { todayKey, isOneTime } from '../logic/dates.js'
-import { computeStreaks } from '../logic/streaks.js'
+import { consecutiveFullSuccessDays } from '../logic/streaks.js'
+import { isFullCompletion, isMinimumEntry, hasMinimumVersion, normalizeMinimumVersion } from '../logic/minimum.js'
 import { evaluateAdjustment, alreadyAdjustedToday, deloadMetrics, STREAK_MILESTONES } from '../logic/progressive.js'
 
 let toastSeq = 0
@@ -117,14 +118,21 @@ export const useStore = create((set, get) => ({
     const habit = habits.find((h) => h.id === habitId)
     if (!habit) return
     const entry = entries[habitId]?.[date]
-    const completed = entry ? entry.completo || (entry.valor ?? 0) >= habit.meta_atual : false
+    const minimum = isMinimumEntry(entry)
+    const completed = entry
+      ? isFullCompletion(entry) || (!minimum && (entry.valor ?? 0) >= habit.meta_atual)
+      : false
     const toggleable = habit.tipo === 'binario' || isOneTime(habit)
 
     let nextEntry
     let isCompletion = false
     if (completed) {
       if (entry?.nota) {
-        nextEntry = await upsertEntry(habit, date, toggleable ? { completo: false } : { valor: 0, completo: false })
+        nextEntry = await upsertEntry(
+          habit,
+          date,
+          toggleable ? { completo: false, minimo: false } : { valor: 0, completo: false, minimo: false },
+        )
       } else {
         await deleteEntry(habitId, date)
         nextEntry = null
@@ -132,9 +140,9 @@ export const useStore = create((set, get) => ({
     } else {
       isCompletion = true
       if (toggleable) {
-        nextEntry = await upsertEntry(habit, date, { completo: true })
+        nextEntry = await upsertEntry(habit, date, { completo: true, minimo: false })
       } else {
-        nextEntry = await upsertEntry(habit, date, { valor: habit.meta_atual, completo: true })
+        nextEntry = await upsertEntry(habit, date, { valor: habit.meta_atual, completo: true, minimo: false })
       }
     }
 
@@ -147,6 +155,44 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  async toggleMinimumToday(habitId) {
+    const { habits, today } = get()
+    const habit = habits.find((h) => h.id === habitId)
+    if (!habit || !hasMinimumVersion(habit)) return
+    const date = isOneTime(habit) ? habit.data_prazo || today : today
+    return withLock(`toggle:${habitId}:${date}`, () => get()._toggleMinimumToday(habitId, date))
+  },
+
+  async _toggleMinimumToday(habitId, date) {
+    const { habits, entries, adjustments } = get()
+    const habit = habits.find((h) => h.id === habitId)
+    if (!habit || !hasMinimumVersion(habit)) return
+    const entry = entries[habitId]?.[date]
+    const minimum = isMinimumEntry(entry)
+    const toggleable = habit.tipo === 'binario' || isOneTime(habit)
+
+    let nextEntry
+    if (minimum) {
+      if (entry?.nota) {
+        nextEntry = await upsertEntry(
+          habit,
+          date,
+          toggleable ? { completo: false, minimo: false } : { valor: 0, completo: false, minimo: false },
+        )
+      } else {
+        await deleteEntry(habitId, date)
+        nextEntry = null
+      }
+    } else {
+      // Minimum is a state: it does not change the numeric value and counts as
+      // done for the day, but not as a full completion.
+      nextEntry = await upsertEntry(habit, date, { completo: true, minimo: true })
+    }
+
+    await get().applyEntry(habitId, nextEntry, date)
+    if (minimum) await get().maybeDownAdjust(habitId, adjustments)
+  },
+
   async setValue(habitId, date, valor) {
     return withLock(`value:${habitId}:${date}`, () => get()._setValue(habitId, date, valor))
   },
@@ -156,7 +202,7 @@ export const useStore = create((set, get) => ({
     const habit = habits.find((h) => h.id === habitId)
     if (!habit || isOneTime(habit)) return
     const completo = valor >= habit.meta_atual
-    const nextEntry = await upsertEntry(habit, date, { valor, completo })
+    const nextEntry = await upsertEntry(habit, date, { valor, completo, minimo: false })
     await get().applyEntry(habitId, nextEntry, date)
     if (completo) {
       await get().postCompleteChecks(habitId, entries, adjustments)
@@ -217,10 +263,10 @@ export const useStore = create((set, get) => ({
     if (!habit) return
     const map = entries[habitId] || {}
 
-    const { current: prevCurrent } = computeStreaks(habit, entriesBefore[habitId] || {}, today)
-    const { current } = computeStreaks(habit, map, today)
-    if (current > prevCurrent && STREAK_MILESTONES.has(current)) {
-      get().addToast({ kind: 'milestone', habitId, habitNome: habit.nome, streak: current })
+    const prevFull = consecutiveFullSuccessDays(habit, entriesBefore[habitId] || {}, today)
+    const fullNow = isFullCompletion(map[today]) ? consecutiveFullSuccessDays(habit, map, today) : 0
+    if (fullNow > prevFull && STREAK_MILESTONES.has(fullNow)) {
+      get().addToast({ kind: 'milestone', habitId, habitNome: habit.nome, streak: fullNow })
     }
 
     if (habit.tipo === 'binario' || isOneTime(habit)) return
@@ -350,8 +396,11 @@ export const useStore = create((set, get) => ({
   },
 
   async editHabit(id, patch) {
-    await dbUpdate(id, patch)
-    set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) }))
+    const nextPatch = 'versao_minima' in patch
+      ? { ...patch, versao_minima: normalizeMinimumVersion(patch.versao_minima) }
+      : patch
+    await dbUpdate(id, nextPatch)
+    set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...nextPatch } : h)) }))
   },
 
   async removeHabit(id) {

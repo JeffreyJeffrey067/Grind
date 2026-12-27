@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { HABIT_TYPES, PALETTE, ICONS } from '../db/db.js'
 import { useT } from '../i18n/index.js'
 import { todayKey } from '../logic/dates.js'
+import { MINIMUM_VERSION_MAX } from '../logic/minimum.js'
 import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function HabitModal({ open, onClose, onSubmit, initial }) {
@@ -167,6 +168,16 @@ export default function HabitModal({ open, onClose, onSubmit, initial }) {
                 </Field>
               )}
 
+              <Field label={t('modal.minVersion')}>
+                <input
+                  className="w-full rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base outline-none focus:border-accent"
+                  placeholder={t('modal.minVersionPh')}
+                  value={form.versao_minima}
+                  onChange={(e) => set('versao_minima', e.target.value)}
+                  maxLength={MINIMUM_VERSION_MAX}
+                />
+              </Field>
+
               <details className="rounded-xl border border-edge bg-panel2/60 px-3 py-2.5">
                 <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-muted">
                   {t('modal.more')}
@@ -255,6 +266,7 @@ function blank(initial) {
   if (initial) {
     return {
       nome: initial.nome,
+      versao_minima: initial.versao_minima || '',
       icone: initial.icone,
       cor: initial.cor,
       tipo: initial.tipo,
@@ -274,6 +286,7 @@ function blank(initial) {
   }
   return {
     nome: '',
+    versao_minima: '',
     icone: ICONS[0],
     cor: PALETTE[0],
     tipo: 'binario',

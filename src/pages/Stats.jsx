@@ -33,9 +33,9 @@ export default function Stats() {
   const scheduledToday = rows.filter((r) => isScheduledDay(r.habit, today))
   const totalDoneToday = scheduledToday.filter((r) => {
     const e = entries[r.habit.id]?.[today]
-    return e && (e.completo || (e.valor ?? 0) >= r.habit.meta_atual)
+    return !!e && (e.completo || (e.valor ?? 0) >= r.habit.meta_atual)
   }).length
-  const bestStreak = rows.reduce((m, r) => Math.max(m, r.streaks.current), 0)
+  const bestStreak = rows.reduce((m, r) => Math.max(m, r.streaks.best), 0)
 
   return (
     <div className="px-4 pt-6 pb-8">

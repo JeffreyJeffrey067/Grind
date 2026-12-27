@@ -1,12 +1,12 @@
 import { addDays, isOneTime } from './dates.js'
-import { consecutiveSuccessDays, last7DaysFailureCount } from './streaks.js'
+import { consecutiveFullSuccessDays, last7DaysFailureCount } from './streaks.js'
 import { countDoneInRange, scheduledCountInRange } from './stats.js'
 
 export function evaluateAdjustment(habit, entries, today, adjustedToday = false) {
   if (habit.tipo === 'binario' || isOneTime(habit)) return null
   if (adjustedToday) return null
 
-  const success = consecutiveSuccessDays(habit, entries, today)
+  const success = consecutiveFullSuccessDays(habit, entries, today)
   if (success >= habit.dias_sucesso_seguidos) {
     return { motivo: 'subida', meta_nova: habit.meta_atual + habit.passo }
   }
@@ -34,7 +34,7 @@ export function getOverloadNudge(habit, entries, today) {
   if (habit.ativo === false) return null
   const target = Number(habit.dias_sucesso_seguidos) || 0
   if (target <= 0) return null
-  const current = consecutiveSuccessDays(habit, entries, today)
+  const current = consecutiveFullSuccessDays(habit, entries, today)
   const remaining = target - current
   if (remaining <= 0 || remaining > OVERLOAD_NUDGE_WINDOW) return null
   return { current, target, remaining }

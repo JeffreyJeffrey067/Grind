@@ -1,4 +1,5 @@
 import { isOneTime } from './dates.js'
+import { isMinimumEntry } from './minimum.js'
 
 export const STATES = {
   NOT_STARTED: 'not_started',
@@ -7,6 +8,7 @@ export const STATES = {
   ABOVE: 'above_standard',
   RAISED: 'standard_raised',
   RECOVERY: 'recovery',
+  MINIMUM: 'minimum',
 }
 
 /**
@@ -18,6 +20,7 @@ export const STATES = {
  */
 export function habitState(habit, entry, adjustments, today) {
   if (!habit) return STATES.NOT_STARTED
+  if (isMinimumEntry(entry)) return STATES.MINIMUM
 
   const adj = (adjustments || []).find((a) => a.habit_id === habit.id && a.data === today)
   if (adj) {
@@ -40,9 +43,9 @@ export function habitState(habit, entry, adjustments, today) {
   return STATES.MET
 }
 
-/** True when the habit is meeting (or exceeding) its standard for the day. */
+/** True when the habit is done for the day (complete or minimum). */
 export function isMeetingStandard(state) {
-  return state === STATES.MET || state === STATES.ABOVE || state === STATES.RAISED
+  return state === STATES.MET || state === STATES.ABOVE || state === STATES.RAISED || state === STATES.MINIMUM
 }
 
 /**

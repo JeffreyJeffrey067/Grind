@@ -7,6 +7,7 @@ import { playMarkSound } from '../services/sound.js'
 import { fmtShort } from '../logic/dates.js'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress } from '../logic/stats.js'
+import { hasMinimumVersion, isFullCompletion, isMinimumEntry, minimumVersionText } from '../logic/minimum.js'
 
 export default function HabitDetail({ habitId, onClose, onEdit }) {
   const { t, tList } = useT()
@@ -17,6 +18,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const today = useStore((s) => s.today)
   const setValue = useStore((s) => s.setValue)
   const toggleToday = useStore((s) => s.toggleToday)
+  const toggleMinimumToday = useStore((s) => s.toggleMinimumToday)
   const setNote = useStore((s) => s.setNote)
 
   const map = entries[habitId] || {}
@@ -45,12 +47,20 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   }
 
   const currentValue = draft ?? entry?.valor ?? 0
-  const isDone = entry ? entry.completo || entry.valor >= habit.meta_atual : false
+  const isMinimum = isMinimumEntry(entry)
+  const isDone = entry
+    ? isFullCompletion(entry) || (!isMinimum && (entry.valor ?? 0) >= habit.meta_atual)
+    : false
   const maxSlider = Math.max(habit.meta_atual * 3, 10)
   const selectedEntry = map[selectedDay]
   const selectedNote = selectedEntry?.nota || null
-  const selectedIsDone = selectedEntry ? selectedEntry.completo || selectedEntry.valor >= habit.meta_atual : false
+  const selectedIsMinimum = isMinimumEntry(selectedEntry)
+  const selectedIsDone = selectedEntry
+    ? isFullCompletion(selectedEntry) || (!selectedIsMinimum && (selectedEntry.valor ?? 0) >= habit.meta_atual)
+    : false
   const isOnetime = habit.tipo === 'onetime'
+  const hasMinimum = hasMinimumVersion(habit)
+  const minimumText = minimumVersionText(habit)
   const unit = habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''
 
   function commit(value) {
@@ -76,6 +86,12 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
     await toggleToday(habit.id)
   }
 
+  async function markMinimumToday() {
+    setDraft(null)
+    if (!isMinimum) lightHaptic()
+    await toggleMinimumToday?.(habit.id)
+  }
+
   async function saveNote() {
     const clean = note.trim()
     await setNote(habit.id, today, clean)
@@ -86,7 +102,11 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const metaText = isOnetime
     ? `${t('detail.onetime')} · ${fmtShort(habit.data_prazo, months)}`
     : habit.tipo === 'binario'
-      ? (isDone ? `${t('detail.goal')} ${t('detail.done')}` : t('detail.pending'))
+      ? isMinimum
+        ? t('habitRow.minimum')
+        : isDone
+          ? `${t('detail.goal')} ${t('detail.done')}`
+          : t('detail.pending')
       : `${t('detail.goal')} ${habit.meta_atual}${unit}`
 
   const freqText =
@@ -94,7 +114,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
       ? ` · ${habit.frequencia.length} ${t('habitRow.perWeek', habit.frequencia.length)}`
       : ''
 
-  const markButtonClass = isDone ? 'btn-accent w-full' : 'btn-ghost w-full'
+  const markButtonClass = isDone ? 'btn-accent' : 'btn-ghost'
 
   return (
     <div className="mx-auto min-h-full w-full max-w-xl px-4 pt-5 pb-8">
@@ -116,6 +136,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           <p className="truncate text-sm text-muted">
             {metaText}
             {freqText}
+            {minimumText ? ` · ${t('habitRow.minimumVersion', minimumText)}` : ''}
           </p>
         </div>
       </div>
@@ -141,11 +162,12 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-fg">{t('detail.today')}</span>
           {habit.tipo === 'binario' || isOnetime ? (
-            <span className={`text-sm font-semibold ${isDone ? 'text-fg' : 'text-muted'}`}>
-              {isDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
+            <span className={`text-sm font-semibold ${isDone || isMinimum ? 'text-fg' : 'text-muted'}`}>
+              {isMinimum ? t('habitRow.minimum') : isDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
             </span>
           ) : (
-            <span className={`text-sm font-semibold tabular-nums ${isDone ? 'text-fg' : 'text-muted'}`}>
+            <span className={`text-sm font-semibold tabular-nums ${isDone || isMinimum ? 'text-fg' : 'text-muted'}`}>
+              {isMinimum ? `${t('habitRow.minimum')} · ` : ''}
               {currentValue} / {habit.meta_atual}{unit}
             </span>
           )}
@@ -171,13 +193,26 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
           </div>
         )}
 
-        <button
-          className={`${markButtonClass} mt-4 ${markPop ? 'mark-pop' : ''}`}
-          onClick={markToday}
-          onAnimationEnd={() => setMarkPop(false)}
-        >
-          {isDone ? t('detail.doneToday') : t('detail.markDone')}
-        </button>
+        <div className="mt-4 flex items-stretch gap-2">
+          <button
+            className={`${markButtonClass} min-w-0 flex-1 ${markPop ? 'mark-pop' : ''}`}
+            onClick={markToday}
+            onAnimationEnd={() => setMarkPop(false)}
+          >
+            {isDone ? t('detail.doneToday') : t('detail.markDone')}
+          </button>
+          {hasMinimum && (
+            <button
+              type="button"
+              className={`${isMinimum ? 'btn-accent' : 'btn-ghost'} min-w-[64px] whitespace-nowrap px-3`}
+              onClick={markMinimumToday}
+              aria-label={isMinimum ? t('habitRow.unmarkMinimum') : t('habitRow.markMinimum')}
+              aria-pressed={isMinimum}
+            >
+              {t('habitRow.minButton')}
+            </button>
+          )}
+        </div>
       </div>
 
       <details className="card mt-4 group">
@@ -234,7 +269,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
               </p>
             ) : (
               <p className="text-xs text-muted">
-                {fmtShort(selectedDay, months)} — {selectedIsDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
+                {fmtShort(selectedDay, months)} — {selectedIsMinimum ? t('habitRow.minimum') : selectedIsDone ? t('habitRow.doneToday') : t('habitRow.notDone')}
               </p>
             )}
           </div>
