@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import MonthlyGrid from '../components/MonthlyGrid.jsx'
 import { lightHaptic } from '../services/haptics.js'
+import { playMarkSound } from '../services/sound.js'
 import { fmtShort } from '../logic/dates.js'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress } from '../logic/stats.js'
@@ -53,6 +54,10 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
   const unit = habit.unidade ? ` ${habit.unidade}` : habit.tipo === 'duracao' ? ' min' : ''
 
   function commit(value) {
+    if (currentValue < habit.meta_atual && value >= habit.meta_atual) {
+      lightHaptic()
+      playMarkSound()
+    }
     setDraft(value)
     setValue(habit.id, today, value)
   }
@@ -66,6 +71,7 @@ export default function HabitDetail({ habitId, onClose, onEdit }) {
     if (!isDone) {
       setMarkPop(true)
       lightHaptic()
+      playMarkSound()
     }
     await toggleToday(habit.id)
   }

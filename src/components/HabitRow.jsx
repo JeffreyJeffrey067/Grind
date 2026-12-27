@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.js'
 import { fmtShort, freqKind } from '../logic/dates.js'
 import { habitState } from '../logic/state.js'
 import { lightHaptic } from '../services/haptics.js'
+import { playMarkSound } from '../services/sound.js'
 
 export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
   const [pop, setPop] = useState(false)
@@ -59,6 +60,7 @@ export default function HabitRow({ habit, entry, state, onOpen, onToggle }) {
           if (!met) {
             setPop(true)
             lightHaptic()
+            playMarkSound()
           }
           onToggle(habit.id)
         }}

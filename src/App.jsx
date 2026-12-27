@@ -16,6 +16,7 @@ import { startNotificationScheduler, registerPeriodicSync } from './services/not
 import { isNativeApp } from './logic/native.js'
 import { isDayComplete, claimDayCelebration } from './logic/celebration.js'
 import { successHaptic } from './services/haptics.js'
+import { playDayCompleteSound } from './services/sound.js'
 
 const TABS = [
   { id: 'hoje', key: 'tabHoje', Icon: IconToday },
@@ -63,6 +64,7 @@ export default function App() {
     if (previous === null) return
     if (!previous && complete && claimDayCelebration(today)) {
       successHaptic()
+      playDayCompleteSound()
       setShowDayComplete(true)
     }
   }, [loading, habits, entries, adjustments, today])

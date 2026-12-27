@@ -22,6 +22,8 @@ export default function Settings() {
   const setStreakWarnings = useSettings((s) => s.setStreakWarnings)
   const overloadReminders = useSettings((s) => s.overloadReminders)
   const setOverloadReminders = useSettings((s) => s.setOverloadReminders)
+  const soundEnabled = useSettings((s) => s.soundEnabled)
+  const setSoundEnabled = useSettings((s) => s.setSoundEnabled)
 
   const [status, setStatus] = useState(null)
   const [pendingImport, setPendingImport] = useState(null)
@@ -190,6 +192,14 @@ export default function Settings() {
         )}
 
         {notifMsg && <p className="mt-3 text-xs font-semibold text-fg">{notifMsg}</p>}
+      </div>
+
+      <div className="card mt-4">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.soundTitle')}</span>
+        <p className="mt-1 text-xs text-muted">{t('settings.soundHint')}</p>
+        <div className="mt-3">
+          <ToggleRow label={t('settings.soundLabel')} on={soundEnabled} onChange={setSoundEnabled} />
+        </div>
       </div>
 
       <div className="card mt-4">

@@ -2,18 +2,31 @@ import { create } from 'zustand'
 
 const KEY = 'grind.settings'
 
+function defaults() {
+  return {
+    reminderTime: '20:00',
+    notificationsEnabled: false,
+    dailyReminder: true,
+    streakWarnings: true,
+    overloadReminders: true,
+    soundEnabled: false,
+  }
+}
+
 function load() {
+  const base = defaults()
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}')
     return {
-      reminderTime: raw.reminderTime || '20:00',
+      reminderTime: raw.reminderTime || base.reminderTime,
       notificationsEnabled: raw.notificationsEnabled === true,
       dailyReminder: raw.dailyReminder !== false,
       streakWarnings: raw.streakWarnings !== false,
       overloadReminders: raw.overloadReminders !== false,
+      soundEnabled: raw.soundEnabled === true,
     }
   } catch {
-    return { reminderTime: '20:00' }
+    return base
   }
 }
 
@@ -31,6 +44,7 @@ export const useSettings = create((set, get) => ({
   dailyReminder: load().dailyReminder,
   streakWarnings: load().streakWarnings,
   overloadReminders: load().overloadReminders,
+  soundEnabled: load().soundEnabled,
 
   setReminderTime(time) {
     set({ reminderTime: time })
@@ -50,6 +64,10 @@ export const useSettings = create((set, get) => ({
   },
   setOverloadReminders(value) {
     set({ overloadReminders: !!value })
+    persist(get())
+  },
+  setSoundEnabled(value) {
+    set({ soundEnabled: !!value })
     persist(get())
   },
 }))
