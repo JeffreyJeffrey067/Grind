@@ -23,7 +23,8 @@ export default function ProgressRing({ pct, color, size = 64, stroke = 6, childr
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={offset}
+          className="ring-arc"
+          style={{ strokeDashoffset: offset }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>
