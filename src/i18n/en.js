@@ -175,6 +175,8 @@ export default {
     exported: 'Backup exported.',
     imported: 'Backup imported.',
     importError: 'Invalid backup file.',
+    nativeBarTitle: 'Native tab bar',
+    nativeBarError: 'The native tab bar did not open. The web bar is still active. Error detail:',
   },
 
   notifications: {

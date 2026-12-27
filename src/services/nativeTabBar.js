@@ -8,6 +8,18 @@ export const FALLBACK_TABBAR_SPACE = `calc(${FALLBACK_TABBAR_BAR_PX}px + env(saf
 
 const MAX_RETRIES = 5
 
+function formatError(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+async function runStage(stage, fn) {
+  try {
+    return await fn()
+  } catch (error) {
+    throw new Error(`${stage}: ${formatError(error)}`)
+  }
+}
+
 function positive(value) {
   const n = Number(value)
   return Number.isFinite(n) && n > 0 ? n : 0
@@ -50,7 +62,7 @@ function sameState(a, b) {
  * Owns the native iOS tab bar lifecycle. The bar is only shown after the
  * native plugin confirms it opened; the web tab bar stays until then.
  */
-export function createNativeTabBarController({ plugin = NativeNavigation, onTabSelect, onReady, onSpace, onError } = {}) {
+export function createNativeTabBarController({ plugin = NativeNavigation, onTabSelect, onReady, onSpace, onHealthy, onError } = {}) {
   let disposed = false
   let started = false
   let failed = false
@@ -76,6 +88,10 @@ export function createNativeTabBarController({ plugin = NativeNavigation, onTabS
     if (ready === value) return
     ready = value
     if (onReady) onReady(value)
+  }
+
+  function emitHealthy() {
+    if (onHealthy) onHealthy()
   }
 
   function detachListeners() {
@@ -158,10 +174,11 @@ export function createNativeTabBarController({ plugin = NativeNavigation, onTabS
     // WebView stay mounted; also keep repeated hidden updates in that mode.
     if (want.hidden || wasHidden) options.animated = true
     try {
-      const result = await plugin.setTabbar(options)
+      const result = await runStage('setTabbar', () => plugin.setTabbar(options))
       if (disposed || failed) return
       applied = want
       retries = 0
+      emitHealthy()
       if (want.hidden) emitSpace('0px')
       else emitSpace(computeTabBarSpace(result?.insets))
       if (!sameState(desired, applied)) enqueue(sync)
@@ -177,24 +194,27 @@ export function createNativeTabBarController({ plugin = NativeNavigation, onTabS
     started = true
     enqueue(async () => {
       try {
-        const version = await plugin.getPluginVersion()
+        const version = await runStage('getPluginVersion', () => plugin.getPluginVersion())
         if (!version || !version.version || version.version === 'web') {
-          throw new Error('Native navigation plugin is not available')
+          throw new Error('getPluginVersion: native navigation plugin is not available')
         }
         // No colors, glass or background hints: the bar uses the system look.
-        await plugin.configure({ contentInsetMode: 'css' })
-        await plugin.setNavbar({ hidden: true })
-        await attachListeners()
+        await runStage('configure', () => plugin.configure({ contentInsetMode: 'css' }))
+        await runStage('setNavbar', () => plugin.setNavbar({ hidden: true }))
+        await runStage('addListener', () => attachListeners())
         if (disposed) return
         const base = snapshot(desired) || { tabs: [], selectedId: undefined, hidden: false }
-        const result = await plugin.setTabbar({ tabs: base.tabs, selectedId: base.selectedId })
+        const result = await runStage('setTabbar', () =>
+          plugin.setTabbar({ tabs: base.tabs, selectedId: base.selectedId }),
+        )
         if (disposed) return
         if (!hasOpenConfirmation(result)) {
-          throw new Error('Native tab bar did not confirm it opened')
+          throw new Error('setTabbar: native tab bar did not confirm it opened')
         }
         applied = { tabs: base.tabs, selectedId: base.selectedId, hidden: false }
         emitReady(true)
         emitSpace(computeTabBarSpace(result?.insets))
+        emitHealthy()
         if (!sameState(desired, applied)) await sync()
       } catch (error) {
         reportError(error)

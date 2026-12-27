@@ -175,6 +175,8 @@ export default {
     exported: 'Backup exportado.',
     imported: 'Backup importado.',
     importError: 'Ficheiro de backup inválido.',
+    nativeBarTitle: 'Barra nativa',
+    nativeBarError: 'A barra nativa não abriu. A barra web continua ativa. Detalhe do erro:',
   },
 
   notifications: {

@@ -8,6 +8,7 @@ import { isSupported, getPermission, requestPermission, runCheck, showNotificati
 import InstallGuide from '../components/InstallGuide.jsx'
 import { saveBackup } from '../services/backup.js'
 import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
+import { useNativeTabBarStatus } from '../store/nativeTabBarStatus.js'
 
 export default function Settings() {
   const { t } = useT()
@@ -31,6 +32,8 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const [notifMsg, setNotifMsg] = useState(null)
   const [showInstallGuide, setShowInstallGuide] = useState(false)
+  const nativeBarStatus = useNativeTabBarStatus((s) => s.status)
+  const nativeBarError = useNativeTabBarStatus((s) => s.error)
   useNativeTabBarHold(!!pendingImport, 'import-confirm')
 
   async function onMaster(next) {
@@ -128,6 +131,16 @@ export default function Settings() {
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t('settings.title')}</h1>
         <p className="text-sm font-medium text-muted">{t('settings.subtitle')}</p>
       </div>
+
+      {nativeBarStatus === 'error' && (
+        <div className="card mt-5" role="alert">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.nativeBarTitle')}</span>
+          <p className="mt-1 text-xs text-muted">{t('settings.nativeBarError')}</p>
+          {nativeBarError && (
+            <p className="mt-2 break-words rounded-xl bg-panel2 px-3 py-2 font-mono text-[11px] text-fg">{nativeBarError}</p>
+          )}
+        </div>
+      )}
 
       <div className="card mt-5">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t('settings.lang')}</span>

@@ -71,6 +71,13 @@ jobs:
       - name: Sync Capacitor iOS
         run: npx cap sync ios
 
+      - name: Verify native navigation plugin
+        run: |
+          grep -q 'CapgoCapacitorNativeNavigation' ios/App/CapApp-SPM/Package.swift
+          grep -q 'CapacitorDevice' ios/App/CapApp-SPM/Package.swift
+          xcodebuild -version
+          echo "Native navigation plugin is linked in CapApp-SPM."
+
       - name: Build unsigned app
         working-directory: ios/App
         run: |

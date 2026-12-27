@@ -13,11 +13,13 @@ import DeloadModal from './components/DeloadModal.jsx'
 import DayComplete from './components/DayComplete.jsx'
 import { IconToday, IconProgress, IconHabits, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
-import { isNativeApp, supportsNativeLiquidGlassTabBar } from './logic/native.js'
+import { isNativeApp } from './logic/native.js'
 import { isDayComplete, claimDayCelebration } from './logic/celebration.js'
 import { successHaptic } from './services/haptics.js'
 import { playDayCompleteSound } from './services/sound.js'
 import { createNativeTabBarController } from './services/nativeTabBar.js'
+import { detectNativeTabBarSupport } from './services/nativeCapability.js'
+import { useNativeTabBarStatus } from './store/nativeTabBarStatus.js'
 import { useNativeTabBarHold, useNativeTabBarHolds } from './services/nativeTabBarOverlay.js'
 import { useKeyboardOpen } from './services/keyboardGuard.js'
 
@@ -52,7 +54,8 @@ export default function App() {
   const keyboardOpen = useKeyboardOpen()
   useNativeTabBarHold(keyboardOpen, 'keyboard')
   const overlayHolds = useNativeTabBarHolds()
-  const [nativeSupported] = useState(() => supportsNativeLiquidGlassTabBar())
+  const setNativeStatus = useNativeTabBarStatus((s) => s.setStatus)
+  const [nativeSupported, setNativeSupported] = useState(false)
   const [nativeTabBar, setNativeTabBar] = useState(false)
   const [nativeSpace, setNativeSpace] = useState('0px')
   const nativeControllerRef = useRef(null)
@@ -96,6 +99,36 @@ export default function App() {
   }, [loading, habits, entries, adjustments, today])
 
   useEffect(() => {
+    if (loading) return undefined
+    let cancelled = false
+    setNativeStatus('checking', null)
+    detectNativeTabBarSupport()
+      .then((result) => {
+        if (cancelled) return
+        if (result.error) {
+          setNativeSupported(false)
+          setNativeStatus('error', result.error)
+          return
+        }
+        if (!result.supported) {
+          setNativeSupported(false)
+          setNativeStatus('unsupported', null)
+          return
+        }
+        setNativeStatus('opening', null)
+        setNativeSupported(true)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setNativeSupported(false)
+        setNativeStatus('error', `Device.getInfo: ${error instanceof Error ? error.message : String(error)}`)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [loading, setNativeStatus])
+
+  useEffect(() => {
     if (loading || !nativeSupported) return undefined
     const controller = createNativeTabBarController({
       onTabSelect: (id) => {
@@ -103,10 +136,19 @@ export default function App() {
       },
       onReady: (opened) => {
         setNativeTabBar(opened)
-        if (!opened) setNativeSpace('0px')
+        if (!opened) {
+          setNativeSpace('0px')
+          if (useNativeTabBarStatus.getState().status !== 'error') {
+            setNativeStatus('error', 'native tab bar did not open')
+          }
+        }
       },
+      onHealthy: () => setNativeStatus('active', null),
       onSpace: (space) => setNativeSpace(space),
-      onError: (error) => console.warn('[native-tabbar]', error),
+      onError: (error) => {
+        console.warn('[native-tabbar]', error)
+        setNativeStatus('error', error instanceof Error ? error.message : String(error))
+      },
     })
     nativeControllerRef.current = controller
     controller.start(nativeDesiredRef.current)
@@ -116,7 +158,7 @@ export default function App() {
       setNativeTabBar(false)
       setNativeSpace('0px')
     }
-  }, [loading, nativeSupported])
+  }, [loading, nativeSupported, setNativeStatus])
 
   useEffect(() => {
     if (loading || !nativeSupported) return

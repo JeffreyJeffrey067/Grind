@@ -6,9 +6,11 @@ const capacitor = vi.hoisted(() => ({
 }))
 
 vi.mock('@capacitor/core', () => ({ Capacitor: capacitor }))
+vi.mock('@capacitor/device', () => ({ Device: { getInfo: vi.fn() } }))
 vi.mock('@capgo/capacitor-native-navigation', () => ({ NativeNavigation: {} }))
 
-import { iosMajorVersion, supportsNativeLiquidGlassTabBar } from '../src/logic/native.js'
+import { isNativeIOS, osMajorVersion, supportsNativeLiquidGlassTabBar } from '../src/logic/native.js'
+import { detectNativeTabBarSupport } from '../src/services/nativeCapability.js'
 import {
   FALLBACK_TABBAR_SPACE,
   computeTabBarSpace,
@@ -53,17 +55,49 @@ function createMockPlugin() {
 }
 
 describe('native tab bar helpers', () => {
-  it('detects iOS 26+ only in the native shell', () => {
-    expect(iosMajorVersion('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)')).toBe(26)
-    expect(iosMajorVersion('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)')).toBe(18)
-    expect(iosMajorVersion('Mozilla/5.0 (Windows NT 10.0)')).toBeNull()
+  it('parses the real iOS OS version, not the frozen WebView user agent', () => {
+    expect(osMajorVersion('27.2.1')).toBe(27)
+    expect(osMajorVersion('26.0')).toBe(26)
+    expect(osMajorVersion('18.7')).toBe(18)
+    expect(osMajorVersion('')).toBeNull()
+    expect(osMajorVersion(null)).toBeNull()
 
-    expect(supportsNativeLiquidGlassTabBar({ userAgent: 'iPhone OS 26_0' })).toBe(true)
-    expect(supportsNativeLiquidGlassTabBar({ userAgent: 'iPhone OS 18_5' })).toBe(false)
+    expect(supportsNativeLiquidGlassTabBar('27.2.1')).toBe(true)
+    expect(supportsNativeLiquidGlassTabBar('18.7')).toBe(false)
     capacitor.getPlatform.mockReturnValueOnce('android')
-    expect(supportsNativeLiquidGlassTabBar({ userAgent: 'iPhone OS 26_0' })).toBe(false)
+    expect(supportsNativeLiquidGlassTabBar('27.2.1')).toBe(false)
     capacitor.isNativePlatform.mockReturnValueOnce(false)
-    expect(supportsNativeLiquidGlassTabBar({ userAgent: 'iPhone OS 26_0' })).toBe(false)
+    expect(supportsNativeLiquidGlassTabBar('27.2.1')).toBe(false)
+    expect(isNativeIOS()).toBe(true)
+  })
+
+  it('detects iOS 26+ through @capacitor/device version info', async () => {
+    const getInfo = vi.fn().mockResolvedValue({ platform: 'ios', operatingSystem: 'ios', osVersion: '27.2.1' })
+    expect(await detectNativeTabBarSupport({ getInfo })).toMatchObject({
+      supported: true,
+      major: 27,
+      osVersion: '27.2.1',
+    })
+
+    getInfo.mockResolvedValueOnce({ platform: 'ios', operatingSystem: 'ios', osVersion: '18.7' })
+    expect(await detectNativeTabBarSupport({ getInfo })).toMatchObject({ supported: false, reason: 'os-too-old' })
+
+    getInfo.mockRejectedValueOnce(new Error('bridge unavailable'))
+    expect(await detectNativeTabBarSupport({ getInfo })).toMatchObject({
+      supported: false,
+      error: 'Device.getInfo: bridge unavailable',
+    })
+
+    getInfo.mockResolvedValueOnce({ platform: 'ios', operatingSystem: 'ios', osVersion: '' })
+    expect(await detectNativeTabBarSupport({ getInfo })).toMatchObject({
+      supported: false,
+      error: expect.stringContaining('invalid osVersion'),
+    })
+
+    capacitor.isNativePlatform.mockReturnValueOnce(false)
+    const skipped = vi.fn()
+    expect(await detectNativeTabBarSupport({ getInfo: skipped })).toMatchObject({ supported: false, reason: 'unsupported' })
+    expect(skipped).not.toHaveBeenCalled()
   })
 
   it('reserves the real bar height when the plugin reports 0 overlap', () => {
@@ -215,17 +249,40 @@ describe('native tab bar controller', () => {
     expect(plugin.setTabbar.mock.calls.length).toBe(callsBefore)
   })
 
+  it('reports a configure failure with its stage and keeps the web bar', async () => {
+    const plugin = createMockPlugin()
+    plugin.configure.mockRejectedValueOnce(new Error('bad mode'))
+    const errors = []
+    const ready = []
+    controller = createNativeTabBarController({
+      plugin,
+      onReady: (value) => ready.push(value),
+      onError: (error) => errors.push(error),
+    })
+
+    await controller.start({ tabs: TABS, selectedId: 'hoje', hidden: false })
+
+    expect(errors[0].message).toBe('configure: bad mode')
+    expect(ready).toEqual([])
+    expect(plugin.setTabbar).toHaveBeenLastCalledWith({ tabs: TABS, selectedId: 'hoje', hidden: true, animated: false })
+  })
+
   it('restores the bar after an error when the overlay closes', async () => {
     const plugin = createMockPlugin()
     const spaces = []
     const errors = []
+    let healthy = 0
     controller = createNativeTabBarController({
       plugin,
       onSpace: (value) => spaces.push(value),
+      onHealthy: () => {
+        healthy += 1
+      },
       onError: (error) => errors.push(error),
     })
     await controller.start({ tabs: TABS, selectedId: 'hoje', hidden: false })
     await controller.update({ tabs: TABS, selectedId: 'hoje', hidden: true })
+    const healthyBefore = healthy
 
     const realSetTabbar = plugin.setTabbar.getMockImplementation()
     plugin.setTabbar.mockImplementationOnce(async () => {
@@ -233,6 +290,7 @@ describe('native tab bar controller', () => {
     })
     await controller.update({ tabs: TABS, selectedId: 'hoje', hidden: false })
     expect(errors).toHaveLength(1)
+    expect(errors[0].message).toBe('setTabbar: bridge busy')
     expect(spaces.at(-1)).toBe('0px')
 
     plugin.setTabbar.mockImplementation(realSetTabbar)
@@ -240,5 +298,6 @@ describe('native tab bar controller', () => {
 
     expect(plugin.setTabbar).toHaveBeenLastCalledWith({ tabs: TABS, selectedId: 'hoje', hidden: false, animated: true })
     expect(spaces.at(-1)).toBe('83px')
+    expect(healthy).toBeGreaterThan(healthyBefore)
   })
 })

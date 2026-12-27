@@ -9,23 +9,30 @@ export function isNativeApp() {
   }
 }
 
-/** Major iOS version from a WebView user agent; null when not present. */
-export function iosMajorVersion(userAgent) {
-  if (typeof userAgent !== 'string') return null
-  const match = userAgent.match(/OS (\d+)[._]/)
+/** True when the app runs inside the iOS Capacitor shell. */
+export function isNativeIOS() {
+  try {
+    return !!Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Major version from a real OS version string ("27.2.1" -> 27).
+ * Do not pass a WebView user agent here: WebKit freezes its OS token at 18.x
+ * on iOS 26 and later.
+ */
+export function osMajorVersion(osVersion) {
+  if (typeof osVersion !== 'string') return null
+  const match = osVersion.trim().match(/^(\d+)/)
   return match ? Number(match[1]) : null
 }
 
 /**
- * The native Liquid Glass tab bar only exists on iOS 26+. Web, Android and
- * earlier iOS keep the web tab bar.
+ * The native Liquid Glass tab bar only exists on iOS 26+. Pass the real OS
+ * version from @capacitor/device, not the user agent.
  */
-export function supportsNativeLiquidGlassTabBar({ userAgent } = {}) {
-  try {
-    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') return false
-  } catch {
-    return false
-  }
-  const ua = userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '')
-  return (iosMajorVersion(ua) || 0) >= 26
+export function supportsNativeLiquidGlassTabBar(osVersion) {
+  return isNativeIOS() && (osMajorVersion(osVersion) || 0) >= 26
 }
