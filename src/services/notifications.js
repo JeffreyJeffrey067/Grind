@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useLang } from '../i18n/index.js'
 import en from '../i18n/en.js'
 import pt from '../i18n/pt.js'
+import { LocalNotifications } from '@capacitor/local-notifications'
 import { computeDueNotifications } from '../logic/notifications.js'
 import { isNativeApp } from '../logic/native.js'
 
@@ -17,18 +18,82 @@ const SW_READY_TIMEOUT_MS = 2500
 let timer = null
 let visibilityHandler = null
 
+const DAILY_ID = 1001
+const TEST_ID = 1002
+
+function mapNativePermission(display) {
+  if (display === 'granted') return 'granted'
+  if (display === 'denied') return 'denied'
+  return 'default'
+}
+
 export function isSupported() {
+  if (isNativeApp()) return true
   return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator
 }
 
-export function getPermission() {
+export async function getPermission() {
+  if (isNativeApp()) {
+    try {
+      const { display } = await LocalNotifications.checkPermissions()
+      return mapNativePermission(display)
+    } catch {
+      return 'denied'
+    }
+  }
   if (typeof Notification === 'undefined') return 'unsupported'
   return Notification.permission
 }
 
 export async function requestPermission() {
+  if (isNativeApp()) {
+    try {
+      const { display } = await LocalNotifications.requestPermissions()
+      return mapNativePermission(display)
+    } catch {
+      return 'denied'
+    }
+  }
   if (typeof Notification === 'undefined' || typeof Notification.requestPermission !== 'function') return 'unsupported'
   return Notification.requestPermission()
+}
+
+function reminderTimeParts(time) {
+  const total = parseTimeLocal(time)
+  if (total == null) return null
+  return { hour: Math.floor(total / 60), minute: total % 60 }
+}
+
+/**
+ * Schedule (or cancel) the native daily reminder at the time chosen in Settings.
+ * Uses @capacitor/local-notifications so it fires even when the app is closed.
+ */
+export async function syncNativeReminders() {
+  if (!isNativeApp()) return
+  try {
+    await LocalNotifications.cancel({ notifications: [{ id: DAILY_ID }] })
+    const settings = useSettings.getState()
+    if (!settings.notificationsEnabled || !settings.dailyReminder) return
+    const parts = reminderTimeParts(settings.reminderTime) || { hour: 20, minute: 0 }
+    const lang = useLang.getState().lang
+    const n = (lang === 'pt' ? pt : en).notifications || {}
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: DAILY_ID,
+          title: n.dailyTitle,
+          body: n.nativeBody,
+          schedule: {
+            on: { hour: parts.hour, minute: parts.minute },
+            repeats: true,
+            allowWhileIdle: true,
+          },
+        },
+      ],
+    })
+  } catch {
+    /* permission denied or plugin unavailable */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -95,6 +160,23 @@ async function getRegistration() {
 }
 
 export async function showNotification(title, { body, tag } = {}) {
+  if (isNativeApp()) {
+    try {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: TEST_ID,
+            title,
+            body: body || '',
+            schedule: { at: new Date(Date.now() + 500) },
+          },
+        ],
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false
   const opts = { body: body || '', tag, icon: '/icon-192.png', badge: '/icon-192.png' }
   try {
@@ -218,6 +300,10 @@ function parseTimeLocal(time) {
 }
 
 export async function runCheck() {
+  if (isNativeApp()) {
+    await syncNativeReminders()
+    return
+  }
   if (!isSupported()) return
   const settings = useSettings.getState()
   if (!settings.notificationsEnabled) return
@@ -256,6 +342,10 @@ export async function registerPeriodicSync() {
 }
 
 export function startNotificationScheduler() {
+  if (isNativeApp()) {
+    syncNativeReminders()
+    return
+  }
   if (timer !== null) return
   runCheck()
   timer = setInterval(runCheck, TICK_MS)

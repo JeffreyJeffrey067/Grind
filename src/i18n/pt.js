@@ -171,6 +171,7 @@ export default {
 
   notifications: {
     dailyTitle: 'Grind — lembrete diário',
+    nativeBody: 'Hora de ver os teus hábitos.',
     dailyBody: (n) => `${n} hábito${n === 1 ? '' : 's'} por cumprir.`,
     streakTitle: 'Lembrete de sequência',
     streakBody: (names) => `${names.join(', ')} por cumprir.`,

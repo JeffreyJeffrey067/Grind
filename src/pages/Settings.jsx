@@ -4,7 +4,7 @@ import { useT } from '../i18n/index.js'
 import { useLang } from '../i18n/index.js'
 import { useSettings } from '../store/settings.js'
 import { useStore } from '../store/useStore.js'
-import { isSupported, getPermission, requestPermission, runCheck, showNotification } from '../services/notifications.js'
+import { isSupported, getPermission, requestPermission, runCheck, showNotification, syncNativeReminders } from '../services/notifications.js'
 import InstallGuide from '../components/InstallGuide.jsx'
 import { saveBackup } from '../services/backup.js'
 
@@ -34,13 +34,14 @@ export default function Settings() {
     setNotifMsg(null)
     if (!next) {
       setNotificationsEnabled(false)
+      syncNativeReminders()
       return
     }
     if (!isSupported()) {
       setNotifMsg(t('settings.notifUnsupported'))
       return
     }
-    let perm = getPermission()
+    let perm = await getPermission()
     if (perm === 'default') {
       try {
         perm = await requestPermission()
@@ -62,7 +63,7 @@ export default function Settings() {
       setNotifMsg(t('settings.notifUnsupported'))
       return
     }
-    if (getPermission() !== 'granted') {
+    if ((await getPermission()) !== 'granted') {
       setNotifMsg(t('settings.notifPermissionDenied'))
       return
     }
@@ -168,13 +169,23 @@ export default function Settings() {
             className="overflow-hidden"
           >
             <div className="mt-3 space-y-2">
-              <ToggleRow label={t('settings.dailyReminder')} on={dailyReminder} onChange={setDailyReminder} />
+              <ToggleRow
+                label={t('settings.dailyReminder')}
+                on={dailyReminder}
+                onChange={(v) => {
+                  setDailyReminder(v)
+                  syncNativeReminders()
+                }}
+              />
               {dailyReminder && (
                 <input
                   type="time"
                   aria-label={t('settings.dailyReminder')}
                   value={reminderTime}
-                  onChange={(e) => setReminderTime(e.target.value)}
+                  onChange={(e) => {
+                    setReminderTime(e.target.value)
+                    syncNativeReminders()
+                  }}
                   className="w-full rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base text-fg outline-none focus:border-accent"
                 />
               )}

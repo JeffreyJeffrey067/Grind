@@ -171,6 +171,7 @@ export default {
 
   notifications: {
     dailyTitle: 'Grind — daily reminder',
+    nativeBody: 'Time to check your habits.',
     dailyBody: (n) => `${n} habit${n === 1 ? '' : 's'} still open.`,
     streakTitle: 'Streak reminder',
     streakBody: (names) => `${names.join(', ')} still open.`,
