@@ -33,6 +33,26 @@ describe('dia completo', () => {
     expect(isDayComplete([], {}, [], today)).toBe(false)
   })
 
+  it('um dia todo no mínimo conta como dia completo e celebra uma só vez', () => {
+    const storage = fakeStorage()
+    const allMinimum = {
+      h1: { [today]: { id: `h1|${today}`, habit_id: 'h1', data: today, completo: true, minimo: true, valor: null } },
+      h2: { [today]: { id: `h2|${today}`, habit_id: 'h2', data: today, completo: true, minimo: true, valor: 10 } },
+    }
+    expect(isDayComplete(habits, allMinimum, [], today)).toBe(true)
+    expect(claimDayCelebration(today, storage)).toBe(true)
+
+    // Continua completo no dia seguinte da verificação (mesmo dia): não celebra outra vez.
+    expect(isDayComplete(habits, allMinimum, [], today)).toBe(true)
+    expect(claimDayCelebration(today, storage)).toBe(false)
+
+    // Desmarcar e voltar a marcar mínimo também não celebra outra vez no mesmo dia.
+    expect(isDayComplete(habits, { h1: {}, h2: allMinimum.h2 }, [], today)).toBe(false)
+    expect(isDayComplete(habits, allMinimum, [], today)).toBe(true)
+    expect(claimDayCelebration(today, storage)).toBe(false)
+    expect(storage.getItem(DAY_CELEBRATED_KEY)).toBe(today)
+  })
+
   it('celebra uma só vez por dia, mesmo que desmarque e volte a marcar', () => {
     const storage = fakeStorage()
     const first = isDayComplete(habits, done, [], today)

@@ -123,8 +123,8 @@ describe('estado e celebração — três estados no dia', () => {
   })
 })
 
-describe('sequência — mínimo mantém atual, não conta para recorde', () => {
-  it('current inclui dias mínimos consecutivos; best só conta completos consecutivos', () => {
+describe('sequência — mínimo conta para atual e melhor; não conta para marcos/progressive', () => {
+  it('current e best incluem dias mínimos consecutivos', () => {
     const h = habit()
     const entries = {
       ...doneOn(['2026-08-10', '2026-08-11']),
@@ -135,7 +135,51 @@ describe('sequência — mínimo mantém atual, não conta para recorde', () => 
     }
     const { current, best } = computeStreaks(h, entries, '2026-08-17')
     expect(current).toBe(8) // 10..17 todos cumpridos (completos e mínimos)
-    expect(best).toBe(2) // 10..11 completos; 12 mínimo quebra o recorde
+    expect(best).toBe(8)
+  })
+
+  it('a melhor sequência nunca é menor que a atual (dias mínimos contam para ambas)', () => {
+    const h = habit()
+    const cases = [
+      // Hoje mínimo, sequência atual longa mista
+      {
+        entries: {
+          ...minOn(['2026-08-14']),
+          ...doneOn(['2026-08-15', '2026-08-16']),
+          ...minOn(['2026-08-17', '2026-08-18']),
+          ...doneOn(['2026-08-19']),
+          ...minOn(['2026-08-20']),
+        },
+        today: '2026-08-20',
+        expectedCurrent: 7,
+      },
+      // Hoje pendente: atual mantém ontem; melhor não pode ser menor
+      {
+        entries: {
+          ...doneOn(['2026-08-12', '2026-08-13']),
+          ...minOn(['2026-08-14']),
+          ...doneOn(['2026-08-15', '2026-08-16', '2026-08-17', '2026-08-18']),
+          ...minOn(['2026-08-19']),
+        },
+        today: '2026-08-20',
+        expectedCurrent: 8,
+      },
+      // Recorde anterior maior do que a atual
+      {
+        entries: {
+          ...minOn(['2026-08-05', '2026-08-06', '2026-08-07']),
+          ...doneOn(['2026-08-15', '2026-08-16']),
+        },
+        today: '2026-08-16',
+        expectedCurrent: 2,
+      },
+    ]
+    for (const c of cases) {
+      const { current, best } = computeStreaks(h, c.entries, c.today)
+      expect(current).toBe(c.expectedCurrent)
+      expect(best).toBeGreaterThanOrEqual(current)
+      if (c.today === '2026-08-16') expect(best).toBe(3) // 3 mínimos seguidos; 2 completos depois de falhas
+    }
   })
 
   it('consecutiveFullSuccessDays interrompe num mínimo e ignora hoje pendente', () => {
@@ -457,7 +501,10 @@ describe('store — três estados e transições', () => {
     useStore.setState({ habits: [h], entries: { h1: base }, toasts: [], adjustments: [], pendingDeload: null })
 
     await useStore.getState().toggleToday('h1') // streak atual 7, mas completos consecutivos = 1
-    expect(computeStreaks(h, useStore.getState().entries.h1, t).current).toBe(7)
+    const streaks = computeStreaks(h, useStore.getState().entries.h1, t)
+    expect(streaks.current).toBe(7)
+    expect(streaks.best).toBe(7)
+    expect(consecutiveFullSuccessDays(h, useStore.getState().entries.h1, t)).toBe(1)
     expect(useStore.getState().toasts.some((toast) => toast.kind === 'milestone')).toBe(false)
   })
 })

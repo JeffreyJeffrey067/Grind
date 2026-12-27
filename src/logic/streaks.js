@@ -15,16 +15,13 @@ export function computeStreaks(habit, entries, today) {
     .filter((d) => isScheduledDay(habit, d) && isDayCompleted(habit, entries[d], meta))
     .sort()
 
-  // Records (best streak) only count full completions; minimum days keep the
-  // current streak but never raise the record.
-  const fullDays = Object.keys(entries)
-    .filter((d) => isScheduledDay(habit, d) && isFullCompletion(entries[d]))
-    .sort()
+  // Best streak counts minimum days as completed, just like the current streak.
+  // Milestones and progressive overload still use full completions only.
   let best = 0
   let run = 0
-  for (let i = 0; i < fullDays.length; i++) {
-    const d = fullDays[i]
-    const prev = fullDays[i - 1]
+  for (let i = 0; i < completed.length; i++) {
+    const d = completed[i]
+    const prev = completed[i - 1]
     run = prev && d === nextScheduledDay(habit, prev) ? run + 1 : 1
     if (run > best) best = run
   }
