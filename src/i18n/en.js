@@ -78,6 +78,21 @@ export default {
     empty: 'No habits yet.',
   },
 
+  weekly: {
+    title: 'Weekly review',
+    avgScore: 'Average score · 7 days',
+    vsPrev: 'vs last week',
+    up: (n) => `+${n}%`,
+    down: (n) => `−${n}%`,
+    same: 'No change',
+    best: 'Best habit',
+    worst: 'Worst habit',
+    perHabit: 'Days completed',
+    daysCount: (done, required) => `${done}/${required} days`,
+    minimumNote: 'The minimum version counts as 50% of the score.',
+    none: 'No data.',
+  },
+
   detail: {
     back: 'Back',
     edit: 'Edit',

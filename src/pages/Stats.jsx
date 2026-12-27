@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
 import ProgressRing from '../components/ProgressRing.jsx'
+import WeeklyReview from '../components/WeeklyReview.jsx'
 import { computeStreaks } from '../logic/streaks.js'
 import { weekProgress, monthProgress, trendPct } from '../logic/stats.js'
 import { isScheduledDay } from '../logic/dates.js'
@@ -49,6 +50,8 @@ export default function Stats() {
         <StatCard label={t('stats.today')} value={`${totalDoneToday}/${scheduledToday.length}`} />
         <StatCard label={t('stats.best')} value={`${bestStreak}`} suffix={t('stats.days')} />
       </div>
+
+      <WeeklyReview habits={active} entries={entries} today={today} />
 
       <div className="mt-5 space-y-3">
         {rows.map((r) => {

@@ -78,6 +78,21 @@ export default {
     empty: 'Ainda não há hábitos.',
   },
 
+  weekly: {
+    title: 'Revisão semanal',
+    avgScore: 'Score médio · 7 dias',
+    vsPrev: 'vs semana anterior',
+    up: (n) => `+${n}%`,
+    down: (n) => `−${n}%`,
+    same: 'Sem alterações',
+    best: 'Melhor hábito',
+    worst: 'Pior hábito',
+    perHabit: 'Dias cumpridos',
+    daysCount: (done, required) => `${done}/${required} dias`,
+    minimumNote: 'A versão mínima conta 50% no score.',
+    none: 'Sem dados.',
+  },
+
   detail: {
     back: 'Voltar',
     edit: 'Editar',
