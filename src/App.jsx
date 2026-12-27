@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { useStore } from './store/useStore.js'
 import { useT } from './i18n/index.js'
@@ -10,9 +10,12 @@ import HabitDetail from './pages/HabitDetail.jsx'
 import HabitModal from './components/HabitModal.jsx'
 import ToastContainer from './components/ToastContainer.jsx'
 import DeloadModal from './components/DeloadModal.jsx'
+import DayComplete from './components/DayComplete.jsx'
 import { IconToday, IconProgress, IconHabits, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
 import { isNativeApp } from './logic/native.js'
+import { isDayComplete, claimDayCelebration } from './logic/celebration.js'
+import { successHaptic } from './services/haptics.js'
 
 const TABS = [
   { id: 'hoje', key: 'tabHoje', Icon: IconToday },
@@ -30,10 +33,17 @@ export default function App() {
   const pendingDeload = useStore((s) => s.pendingDeload)
   const acceptDeload = useStore((s) => s.acceptDeload)
   const declineDeload = useStore((s) => s.declineDeload)
+  const habits = useStore((s) => s.habits)
+  const entries = useStore((s) => s.entries)
+  const adjustments = useStore((s) => s.adjustments)
+  const today = useStore((s) => s.today)
 
   const [tab, setTab] = useState('hoje')
   const [detailId, setDetailId] = useState(null)
   const [modal, setModal] = useState({ open: false, initial: null })
+  const [showDayComplete, setShowDayComplete] = useState(false)
+  const wasDayComplete = useRef(null)
+  const closeDayComplete = useCallback(() => setShowDayComplete(false), [])
 
   useEffect(() => {
     init()
@@ -44,6 +54,18 @@ export default function App() {
       registerPeriodicSync()
     }
   }, [init])
+
+  useEffect(() => {
+    if (loading) return
+    const complete = isDayComplete(habits, entries, adjustments, today)
+    const previous = wasDayComplete.current
+    wasDayComplete.current = complete
+    if (previous === null) return
+    if (!previous && complete && claimDayCelebration(today)) {
+      successHaptic()
+      setShowDayComplete(true)
+    }
+  }, [loading, habits, entries, adjustments, today])
 
   if (loading) {
     return (
@@ -170,6 +192,8 @@ export default function App() {
       />
 
       <DeloadModal pending={pendingDeload} onAccept={acceptDeload} onDecline={declineDeload} />
+
+      {showDayComplete && <DayComplete onClose={closeDayComplete} />}
 
       <ToastContainer />
     </MotionConfig>

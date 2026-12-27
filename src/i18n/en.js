@@ -22,6 +22,11 @@ export default {
     last30: 'Last 30 days',
   },
 
+  dayComplete: {
+    title: 'Day complete',
+    sub: 'All habits done.',
+  },
+
   habitRow: {
     doneToday: 'Done',
     notDone: 'Not done',

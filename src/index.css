@@ -101,6 +101,32 @@ select:focus-visible,
   animation: mark-pop 180ms ease-out;
 }
 
+@keyframes day-complete-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes day-complete-scale {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.day-complete {
+  animation: day-complete-fade 220ms ease-out;
+}
+
+.day-complete-mark {
+  animation: day-complete-scale 260ms ease-out;
+}
+
 .tap {
   position: relative;
 }
