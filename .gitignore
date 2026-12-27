@@ -16,3 +16,6 @@ supabase/.temp/
 
 # Local screenshots
 screenshots/
+
+# Local audit notes
+docs/AUDIT.md
