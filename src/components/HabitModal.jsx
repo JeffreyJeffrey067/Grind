@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { HABIT_TYPES, PALETTE, ICONS } from '../db/db.js'
 import { useT } from '../i18n/index.js'
 import { todayKey } from '../logic/dates.js'
+import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function HabitModal({ open, onClose, onSubmit, initial }) {
   const { t, tList } = useT()
+  useNativeTabBarHold(open, 'habit-modal')
   const [form, setForm] = useState(() => blank(initial))
   const [submitting, setSubmitting] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))

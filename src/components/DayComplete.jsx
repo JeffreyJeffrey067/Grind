@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useT } from '../i18n/index.js'
+import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function DayComplete({ onClose }) {
   const { t } = useT()
+  useNativeTabBarHold(true, 'day-complete')
 
   useEffect(() => {
     const timer = setTimeout(onClose, 1900)

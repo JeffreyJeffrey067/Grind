@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { useStore } from './store/useStore.js'
 import { useT } from './i18n/index.js'
@@ -13,20 +13,23 @@ import DeloadModal from './components/DeloadModal.jsx'
 import DayComplete from './components/DayComplete.jsx'
 import { IconToday, IconProgress, IconHabits, IconSettings } from './components/icons.jsx'
 import { startNotificationScheduler, registerPeriodicSync } from './services/notifications.js'
-import { isNativeApp } from './logic/native.js'
+import { isNativeApp, supportsNativeLiquidGlassTabBar } from './logic/native.js'
 import { isDayComplete, claimDayCelebration } from './logic/celebration.js'
 import { successHaptic } from './services/haptics.js'
 import { playDayCompleteSound } from './services/sound.js'
+import { createNativeTabBarController } from './services/nativeTabBar.js'
+import { useNativeTabBarHold, useNativeTabBarHolds } from './services/nativeTabBarOverlay.js'
+import { useKeyboardOpen } from './services/keyboardGuard.js'
 
 const TABS = [
-  { id: 'hoje', key: 'tabHoje', Icon: IconToday },
-  { id: 'stats', key: 'tabStats', Icon: IconProgress },
-  { id: 'habits', key: 'tabHabits', Icon: IconHabits },
-  { id: 'settings', key: 'tabSettings', Icon: IconSettings },
+  { id: 'hoje', key: 'tabHoje', Icon: IconToday, sfSymbol: 'bolt', selectedSfSymbol: 'bolt.fill' },
+  { id: 'stats', key: 'tabStats', Icon: IconProgress, sfSymbol: 'chart.line.uptrend.xyaxis' },
+  { id: 'habits', key: 'tabHabits', Icon: IconHabits, sfSymbol: 'square.grid.2x2', selectedSfSymbol: 'square.grid.2x2.fill' },
+  { id: 'settings', key: 'tabSettings', Icon: IconSettings, sfSymbol: 'slider.horizontal.3' },
 ]
 
 export default function App() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const init = useStore((s) => s.init)
   const loading = useStore((s) => s.loading)
   const addHabit = useStore((s) => s.addHabit)
@@ -45,6 +48,29 @@ export default function App() {
   const [showDayComplete, setShowDayComplete] = useState(false)
   const wasDayComplete = useRef(null)
   const closeDayComplete = useCallback(() => setShowDayComplete(false), [])
+
+  const keyboardOpen = useKeyboardOpen()
+  useNativeTabBarHold(keyboardOpen, 'keyboard')
+  const overlayHolds = useNativeTabBarHolds()
+  const [nativeSupported] = useState(() => supportsNativeLiquidGlassTabBar())
+  const [nativeTabBar, setNativeTabBar] = useState(false)
+  const [nativeSpace, setNativeSpace] = useState('0px')
+  const nativeControllerRef = useRef(null)
+  const nativeHidden = !!detailId || overlayHolds
+  const nativeTabs = useMemo(
+    () =>
+      TABS.map((tabDef) => ({
+        id: tabDef.id,
+        title: t(`app.${tabDef.key}`),
+        icon: { ios: { sfSymbol: tabDef.sfSymbol } },
+        ...(tabDef.selectedSfSymbol ? { selectedIcon: { ios: { sfSymbol: tabDef.selectedSfSymbol } } } : {}),
+      })),
+    // `t` changes with `lang`; rebuilding on every render would be wasteful.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lang],
+  )
+  const nativeDesiredRef = useRef(null)
+  nativeDesiredRef.current = { tabs: nativeTabs, selectedId: tab, hidden: nativeHidden }
 
   useEffect(() => {
     init()
@@ -68,6 +94,45 @@ export default function App() {
       setShowDayComplete(true)
     }
   }, [loading, habits, entries, adjustments, today])
+
+  useEffect(() => {
+    if (loading || !nativeSupported) return undefined
+    const controller = createNativeTabBarController({
+      onTabSelect: (id) => {
+        if (TABS.some((tabDef) => tabDef.id === id)) setTab(id)
+      },
+      onReady: (opened) => {
+        setNativeTabBar(opened)
+        if (!opened) setNativeSpace('0px')
+      },
+      onSpace: (space) => setNativeSpace(space),
+      onError: (error) => console.warn('[native-tabbar]', error),
+    })
+    nativeControllerRef.current = controller
+    controller.start(nativeDesiredRef.current)
+    return () => {
+      controller.dispose()
+      if (nativeControllerRef.current === controller) nativeControllerRef.current = null
+      setNativeTabBar(false)
+      setNativeSpace('0px')
+    }
+  }, [loading, nativeSupported])
+
+  useEffect(() => {
+    if (loading || !nativeSupported) return
+    nativeControllerRef.current?.update(nativeDesiredRef.current)
+  }, [loading, nativeSupported, tab, lang, nativeHidden])
+
+  useEffect(() => {
+    if (!nativeTabBar) return undefined
+    const root = document.documentElement
+    root.classList.add('native-tabbar')
+    root.style.setProperty('--grind-native-tabbar-space', nativeSpace)
+    return () => {
+      root.classList.remove('native-tabbar')
+      root.style.removeProperty('--grind-native-tabbar-space')
+    }
+  }, [nativeTabBar, nativeSpace])
 
   if (loading) {
     return (
@@ -117,7 +182,7 @@ export default function App() {
 
         {/* Main */}
         <main className="md:pl-60 lg:pl-64">
-          <div className="mx-auto min-h-dvh w-full max-w-md pb-24 md:max-w-2xl md:pb-16">
+          <div className="app-content mx-auto min-h-dvh w-full max-w-md pb-24 md:max-w-2xl md:pb-16">
             {detailId ? (
               <div className="fixed inset-0 z-30 overflow-y-auto bg-ink no-scrollbar pt-[env(safe-area-inset-top)]">
                 <HabitDetail
@@ -142,7 +207,7 @@ export default function App() {
         </main>
 
         {/* Mobile bottom nav */}
-        {showNav && (
+        {showNav && !nativeTabBar && (
           <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-line bg-panel/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
             <div className="grid grid-cols-4">
               {TABS.map((tabs) => (

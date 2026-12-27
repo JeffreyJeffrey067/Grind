@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n/index.js'
 import { detectPlatform } from '../logic/pwa.js'
+import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function InstallGuide({ open, onClose }) {
   const { t, tList } = useT()
+  useNativeTabBarHold(open, 'install-guide')
   const [platform, setPlatform] = useState(() => {
     const detected = detectPlatform()
     return detected === 'ios' || detected === 'android' ? detected : 'desktop'

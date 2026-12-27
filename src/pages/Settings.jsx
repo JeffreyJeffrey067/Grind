@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { isSupported, getPermission, requestPermission, runCheck, showNotification, syncNativeReminders } from '../services/notifications.js'
 import InstallGuide from '../components/InstallGuide.jsx'
 import { saveBackup } from '../services/backup.js'
+import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function Settings() {
   const { t } = useT()
@@ -30,6 +31,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const [notifMsg, setNotifMsg] = useState(null)
   const [showInstallGuide, setShowInstallGuide] = useState(false)
+  useNativeTabBarHold(!!pendingImport, 'import-confirm')
 
   async function onMaster(next) {
     setNotifMsg(null)

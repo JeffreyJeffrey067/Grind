@@ -1,8 +1,10 @@
 import { useStore } from '../store/useStore.js'
 import { useT } from '../i18n/index.js'
+import { useNativeTabBarHold } from '../services/nativeTabBarOverlay.js'
 
 export default function DeloadModal({ pending, onAccept, onDecline }) {
   const { t } = useT()
+  useNativeTabBarHold(!!pending, 'deload-modal')
   const habit = useStore((s) => s.habits.find((h) => h.id === pending?.habitId))
 
   return (
