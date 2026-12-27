@@ -127,7 +127,7 @@ export default function App() {
                 />
               </div>
             ) : (
-              <>
+              <div key={tab} className="screen-enter">
                 {tab === 'hoje' && (
                   <Dashboard
                     onOpenHabit={(id) => (id == null ? setModal({ open: true, initial: null }) : openDetail(id))}
@@ -136,7 +136,7 @@ export default function App() {
                 {tab === 'stats' && <Stats />}
                 {tab === 'habits' && <Habits onAdd={() => setModal({ open: true, initial: null })} />}
                 {tab === 'settings' && <Settings />}
-              </>
+              </div>
             )}
           </div>
         </main>
